@@ -54,9 +54,9 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
   const structureGroup = new THREE.Group(); scene.add(structureGroup);
   const structureHost = document.createElement('div'); structureHost.className = 'structure-labels'; structureHost.id = 'structure-labels'; labelHost.after(structureHost);
   // hiddenOverlays: the orientation aids the View menu has switched off ('milestone', 'course', 'stage',
-  // 'ruler', 'subjects'). Display only; nothing is rebuilt to hide or show one.
+  // 'ruler', 'subjects', 'nextup' labels, 'frontier' glow). Display only; nothing is rebuilt to hide or show one.
   let structureLabels = [], targetId = null, hiddenOverlays = new Set();
-  const applyOverlays = () => structureGroup.traverse(o => { if (o.userData.overlay) o.visible = !hiddenOverlays.has(o.userData.overlay); });
+  const applyOverlays = () => { structureGroup.traverse(o => { if (o.userData.overlay) o.visible = !hiddenOverlays.has(o.userData.overlay); }); if (frontierGlow) frontierGlow.visible = !hiddenOverlays.has('frontier'); };
   function refreshStructure() {
     for (const child of [...structureGroup.children]) { structureGroup.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
     const built = buildStructure(graph, place, { target: targetId, spacing, theme });
@@ -179,7 +179,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     nodes.forEach((n, i) => points.set(place(n), i * 3));
     frontierGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)),
       new THREE.PointsMaterial({ color: new THREE.Color(FRONTIER_GLOW), map: glowTexture, size: 30, sizeAttenuation: false, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }));
-    frontierGlow.raycast = () => {};
+    frontierGlow.raycast = () => {}; frontierGlow.visible = !hiddenOverlays.has('frontier');
     haloGroup.add(frontierGlow);
   }
   // Skills marked Yes pulse while proficiency colouring is on (see pulse.js). Only their glow changes,
@@ -390,12 +390,12 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     // Write the hidden flag only when it changes, so unchanged nameplates cost no DOM work.
     const hide=(el,value)=>{if(el.hidden!==value)el.hidden=value;};
     updateLod();
-    // Skill nameplates: the selected skill and the Next up skills always; others only when the Labels
+    // Skill nameplates: the selected skill always, and the Next up skills unless their switch is off; others only when the Labels
     // box is on and skills are shown (not clusters). Candidates are placed nearest first, up to the
     // label budget, and a nameplate that would overlap one already placed is left out.
     const candidates=[];
     for(const l of labels){
-      const {el,mesh,dimmed,milestone}=l,id=mesh.userData.id,always=l.isSelected||keepIds.has(id);
+      const {el,mesh,dimmed,milestone}=l,id=mesh.userData.id,always=l.isSelected||keepIds.has(id)&&!hiddenOverlays.has('nextup');
       if(milestone||!(always||(labelsOn&&!dimmed&&lodMix>.5))){hide(el,true);continue;}
       const depth=-cameraSpace.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
       const plate=nameplateProjection(size.height,camera.projectionMatrix.elements[5],depth,mesh.scale.x);
