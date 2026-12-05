@@ -350,7 +350,19 @@ $('sphere-spacing').onchange=()=>{try{localStorage.setItem(SPACING_CACHE,String(
 $('reset-spacing').onclick=()=>{setSpacing(1);try{localStorage.setItem(SPACING_CACHE,'1');}catch{}};
 $('home').onclick=()=>viewer?.fit();$('front').onclick=()=>viewer?.fit(true);
 $('show-proficiency').onchange=e=>{proficiencyOn=e.target.checked;viewer?.proficiency(proficiencyOn);renderLegend();renderList();};
-$('show-labels').onchange=e=>viewer?.labels(e.target.checked);$('selected-connections').onchange=e=>viewer?.selectedConnections(e.target.checked);
+// Labels and sections (View menu): each orientation aid can be hidden to declutter the map. Remembered
+// on this computer; skill labels are included so All and None cover everything.
+const OVERLAYS_CACHE='skill-solar-system-overlays',overlayBoxes=[...document.querySelectorAll('#map-overlays input[data-overlay]')];
+function applyOverlays(save=true){
+  viewer?.overlays(overlayBoxes.filter(b=>!b.checked).map(b=>b.dataset.overlay));viewer?.labels($('show-labels').checked);
+  if(save)try{localStorage.setItem(OVERLAYS_CACHE,JSON.stringify({skills:$('show-labels').checked,hidden:overlayBoxes.filter(b=>!b.checked).map(b=>b.dataset.overlay)}));}catch{}
+}
+try{const saved=JSON.parse(localStorage.getItem(OVERLAYS_CACHE)||'null');if(saved){$('show-labels').checked=saved.skills!==false;for(const b of overlayBoxes)b.checked=!saved.hidden?.includes(b.dataset.overlay);}}catch{}
+applyOverlays(false);
+$('show-labels').onchange=()=>applyOverlays();for(const b of overlayBoxes)b.onchange=()=>applyOverlays();
+const setAllOverlays=on=>{$('show-labels').checked=on;for(const b of overlayBoxes)b.checked=on;applyOverlays();};
+$('overlays-all').onclick=()=>setAllOverlays(true);$('overlays-none').onclick=()=>setAllOverlays(false);
+$('selected-connections').onchange=e=>viewer?.selectedConnections(e.target.checked);
 $('add-node').onclick=()=>{const id=crypto.randomUUID();const base=graph.nodes.find(n=>n.id===selected)?.position||[0,0,0];change(next=>{next.nodes.push({id,name:'New skill',domain:'Robotics',description:'',details:'',placementNote:'',proficiency80:null,icon:'robot',layoutMode:'manual',position:[base[0]+40,base[1]+30,base[2]+30],pinned:false});},'New skill added. Edit its fields and apply changes.');selected=id;$('search').value='';render();$('node-name')?.focus();};
 // Undo and Redo restore whole map versions. Within the same map, reversed answers are written to
 // the shared record, so a reversed answer cannot return when a related map is opened. Crossing a

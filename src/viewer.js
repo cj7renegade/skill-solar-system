@@ -9,7 +9,7 @@ import { createEnvironment } from './environment.js';
 import { spacingValue, displayPosition, storedPosition, spacingCameraShift } from './spacing.js';
 import { pulseIntensity, pulseWave, steadyIntensity, pulsingIds, PULSE_COLORS } from './pulse.js';
 import { isHelixMap, helixCourses, courseColors, matchesHelixFilters, activeFilters, bandView } from './helix.js';
-import { buildStructure } from './structure.js';
+import { OVERLAY_OF, buildStructure } from './structure.js';
 import { clusterData, clusterMeshes, wantsDetail, placeLabels, LOD_MIN_NODES } from './lod.js';
 import { FRONTIER_GLOW } from './palette.js';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -53,7 +53,10 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
   // The helix's orientation aids (src/structure.js): spine, stage rings, ruler and band labels.
   const structureGroup = new THREE.Group(); scene.add(structureGroup);
   const structureHost = document.createElement('div'); structureHost.className = 'structure-labels'; structureHost.id = 'structure-labels'; labelHost.after(structureHost);
-  let structureLabels = [], targetId = null;
+  // hiddenOverlays: the orientation aids the View menu has switched off ('milestone', 'course', 'stage',
+  // 'ruler', 'subjects', 'nextup' labels, 'frontier' glow). Display only; nothing is rebuilt to hide or show one.
+  let structureLabels = [], targetId = null, hiddenOverlays = new Set();
+  const applyOverlays = () => { structureGroup.traverse(o => { if (o.userData.overlay) o.visible = !hiddenOverlays.has(o.userData.overlay); }); if (frontierGlow) frontierGlow.visible = !hiddenOverlays.has('frontier'); };
   function refreshStructure() {
     for (const child of [...structureGroup.children]) { structureGroup.remove(child); child.geometry?.dispose(); child.material?.dispose(); }
     const built = buildStructure(graph, place, { target: targetId, spacing, theme });
@@ -61,6 +64,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     structureHost.replaceChildren();
     structureLabels = built.labels.map(l => { const el = document.createElement('div'); el.className = `structure-label ${l.kind}${l.active ? ' active' : ''}${l.done ? ' done' : ''}${l.side === -1 ? ' left' : ''}`; el.textContent = l.text; if (l.color) el.style.color = l.color; structureHost.append(el); return { ...l, el }; });
     structureHost.dataset.count = String(structureLabels.length);
+    applyOverlays();
   }
   // Nameplate widths for the label budget's overlap test, measured once per label in the label font.
   const measure = document.createElement('canvas').getContext('2d');
@@ -175,7 +179,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     nodes.forEach((n, i) => points.set(place(n), i * 3));
     frontierGlow = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(points, 3)),
       new THREE.PointsMaterial({ color: new THREE.Color(FRONTIER_GLOW), map: glowTexture, size: 30, sizeAttenuation: false, transparent: true, opacity: .85, depthWrite: false, blending: THREE.AdditiveBlending }));
-    frontierGlow.raycast = () => {};
+    frontierGlow.raycast = () => {}; frontierGlow.visible = !hiddenOverlays.has('frontier');
     haloGroup.add(frontierGlow);
   }
   // Skills marked Yes pulse while proficiency colouring is on (see pulse.js). Only their glow changes,
@@ -386,12 +390,12 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     // Write the hidden flag only when it changes, so unchanged nameplates cost no DOM work.
     const hide=(el,value)=>{if(el.hidden!==value)el.hidden=value;};
     updateLod();
-    // Skill nameplates: the selected skill and the Next up skills always; others only when the Labels
+    // Skill nameplates: the selected skill always, and the Next up skills unless their switch is off; others only when the Labels
     // box is on and skills are shown (not clusters). Candidates are placed nearest first, up to the
     // label budget, and a nameplate that would overlap one already placed is left out.
     const candidates=[];
     for(const l of labels){
-      const {el,mesh,dimmed,milestone}=l,id=mesh.userData.id,always=l.isSelected||keepIds.has(id);
+      const {el,mesh,dimmed,milestone}=l,id=mesh.userData.id,always=l.isSelected||keepIds.has(id)&&!hiddenOverlays.has('nextup');
       if(milestone||!(always||(labelsOn&&!dimmed&&lodMix>.5))){hide(el,true);continue;}
       const depth=-cameraSpace.copy(mesh.position).applyMatrix4(camera.matrixWorldInverse).z;
       const plate=nameplateProjection(size.height,camera.projectionMatrix.elements[5],depth,mesh.scale.x);
@@ -426,7 +430,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
   // orientation labels. Shown only while clusters are.
   function drawClusterLabels(size,taken){
     if(!clusterLabels.length)return;
-    const on=lodMix<.5,candidates=[];
+    const on=lodMix<.5&&!hiddenOverlays.has('subjects'),candidates=[];
     for(const l of clusterLabels){
       if(!on){if(!l.el.hidden)l.el.hidden=true;continue;}
       const p=l.position.clone().project(camera);
@@ -451,6 +455,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
       for (const a of l.anchors) { const r = Math.hypot(a.x, a.z) || 1, facing = (a.x * view.x + a.z * view.y) / r; if (facing > best + .05) { best = facing; l.position = a; } }
     }
     for (const l of structureLabels) {
+      if (hiddenOverlays.has(OVERLAY_OF(l.kind))) { if (!l.el.hidden) l.el.hidden = true; continue; }
       const p = l.position.clone().project(camera);
       const off = p.z > 1 || p.z < -1 || Math.abs(p.x) > 1.2 || Math.abs(p.y) > 1.2;
       if (l.el.hidden !== off) l.el.hidden = off;
@@ -523,7 +528,7 @@ export function createViewer(host, labelHost, onSelect, onMove, onOpen=()=>{}) {
     const shift=new THREE.Vector3(...spacingCameraShift(controls.target.toArray(),spacing,next));
     spacing=next;camera.position.add(shift);controls.target.add(shift);
     updatePositions();controls.update();draw();
-  },setGraph(value,id){graph=JSON.parse(JSON.stringify(value));selected=id;rebuild();},setEdit(value){editable=value;},highlight(value){subjects=new Set(value);refreshHalos();draw();},labels(value){labelsOn=value;draw();},selectedConnections(value){selectedConnectionsOnly=value;rebuild();},proficiency(value){proficiencyOn=value;rebuild();},filters(value){helixFilters={...value};rebuild();},isolate(codes){isolated=codes&&codes.size?new Set(codes):null;rebuild();},frontier(ids){frontierIds=new Set(ids);refreshFrontier();draw();syncIdle();},path(ids,now=true){const next=ids&&ids.size?new Set(ids):null;if(!next&&!pathIds)return;pathIds=next;if(now)rebuild();},grouping(value){lodEnabled=!!value;refreshClusters();draw();},keep(ids){const next=new Set(ids);if(next.size===keepIds.size&&[...next].every(id=>keepIds.has(id)))return;keepIds=next;applyLod();draw();},target(id){if(id===targetId)return;targetId=id;rebuild();},fly(id){const mesh=meshFor(id);if(mesh)approach(mesh.position,260*spacing,id);},pan(horizontal,vertical,seconds){
+  },setGraph(value,id){graph=JSON.parse(JSON.stringify(value));selected=id;rebuild();},setEdit(value){editable=value;},highlight(value){subjects=new Set(value);refreshHalos();draw();},labels(value){labelsOn=value;draw();},overlays(hidden){hiddenOverlays=new Set(hidden);applyOverlays();draw();},selectedConnections(value){selectedConnectionsOnly=value;rebuild();},proficiency(value){proficiencyOn=value;rebuild();},filters(value){helixFilters={...value};rebuild();},isolate(codes){isolated=codes&&codes.size?new Set(codes):null;rebuild();},frontier(ids){frontierIds=new Set(ids);refreshFrontier();draw();syncIdle();},path(ids,now=true){const next=ids&&ids.size?new Set(ids):null;if(!next&&!pathIds)return;pathIds=next;if(now)rebuild();},grouping(value){lodEnabled=!!value;refreshClusters();draw();},keep(ids){const next=new Set(ids);if(next.size===keepIds.size&&[...next].every(id=>keepIds.has(id)))return;keepIds=next;applyLod();draw();},target(id){if(id===targetId)return;targetId=id;rebuild();},fly(id){const mesh=meshFor(id);if(mesh)approach(mesh.position,260*spacing,id);},pan(horizontal,vertical,seconds){
     stopFlight(true);camera.updateMatrixWorld();
     const right=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,0).toArray();
     const up=new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld,1).toArray();

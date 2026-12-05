@@ -256,3 +256,8 @@ small,.eyebrow,.edge-note,.node-id,footer,.sync-state,.find-results .find-domain
 .math-display{overflow-x:auto;margin:8px 0}.lesson-problem{border-top:1px solid var(--line);padding:6px 0}.lesson-result{margin-top:6px}
 .lesson-section dl{display:grid;grid-template-columns:max-content 1fr;gap:4px 12px}.lesson-section dt{font-weight:600}.lesson-section dd{margin:0}
 .review-practice{margin:8px 0;border:1px solid var(--line);border-radius:6px;padding:6px 9px}.review-practice summary{cursor:pointer}
+
+/* View menu: Labels and sections */
+.map-overlays{border:1px solid #3a4d66;border-radius:6px;margin:2px 0 6px;padding:4px 10px 6px;display:grid;gap:0}
+.map-overlays legend{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:8px;align-items:center}
+.map-overlays .overlay-all{display:inline-flex;gap:4px}.map-overlays .overlay-all button{font-size:11px;padding:1px 8px;min-height:0}
