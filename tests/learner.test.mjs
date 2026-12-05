@@ -78,3 +78,15 @@ test('progress and next up toward a target', () => {
   // on m2's path, e (level 1) and b (level 1) tie on level; b unlocks more of the path
   assert.deepEqual(nextUp(fixture(), 'm2').map(x => x.node.id), ['a', 'b', 'e']);
 });
+
+test('next up shows only the lowest ready skills of each course; equal levels in a course all show', () => {
+  const skill = (id, courseCode, helixLevel) => node(id, { courseCode, helixLevel });
+  const g = { nodes: [skill('m1a', 'MTH', 1), skill('m1b', 'MTH', 1), skill('m5', 'MTH', 5), skill('p3', 'PHY', 3), skill('p9', 'PHY', 9),
+      skill('x', 'MTH', 2), node('goal', { helixLevel: 20, nodeKind: 'milestone' })],
+    edges: ['m1a', 'm1b', 'm5', 'p3', 'p9', 'x'].map(source => ({ source, target: 'goal', type: 'prerequisite' })).concat({ source: 'm1a', target: 'x', type: 'prerequisite' }) };
+  // MTH: m1a and m1b (level 1) tie and both show; m5 waits above them; x is not ready (needs m1a).
+  // PHY: only p3, its lowest. Lowest level first across courses.
+  assert.deepEqual(nextUp(g, 'goal').map(x => x.node.id), ['m1a', 'm1b', 'p3']);
+  g.nodes.find(n => n.id === 'm1a').proficiency80 = true; g.nodes.find(n => n.id === 'm1b').proficiency80 = true;
+  assert.deepEqual(nextUp(g, 'goal').map(x => x.node.id), ['x', 'p3']);   // x (level 2) is now MTH's lowest; m5 still waits
+});
