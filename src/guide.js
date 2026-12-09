@@ -133,7 +133,7 @@ export function runTool(name, input, ctx) {
       const target = input.target_id != null ? nodeFor(ctx, input.target_id) : ctx.target && index.byId.get(ctx.target);
       if (!target) return { error: input.target_id != null ? `No skill with id ${input.target_id}.` : 'This map has no target milestone. Use path_to with a skill id instead.' };
       const next = nextUp(graph, target.id, { limit: limitOf(input.limit, 10, 30), index, front });
-      return { target: brief(ctx, target), next: next.map(({ node, hours, unlocks }) => ({ ...brief(ctx, node), roughHours: formatHours(hours), unlocksOnPath: unlocks })),
+      return { target: brief(ctx, target), next: next.map(({ node, hours, unlocks, alsoAtLevel }) => ({ ...brief(ctx, node), roughHours: formatHours(hours), unlocksOnPath: unlocks, othersInCourseAtThisLevel: alsoAtLevel })),
         note: next.length ? undefined : remainingPath(graph, target.id, index).size ? 'Nothing on this path is ready: its foundations are not all marked Yes.' : 'This target is already complete.' };
     }
     case 'course_summary': {

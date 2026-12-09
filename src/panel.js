@@ -1,7 +1,7 @@
 // The data console's learner views: the Today view (nothing selected), the skill list order, and the
 // mini graph on a selected skill's card. They read the map, the learner state and the shared record's
 // timestamps; every action goes back through the app, and nothing here writes an answer.
-import { isProficient, levelOf, formatHours } from './learner.js';
+import { isProficient, levelOf, formatHours, branchOf } from './learner.js';
 import { proficiencyLabel } from './model.js';
 
 // When each skill was last answered (Yes, No or cleared), from the shared record, newest first.
@@ -32,10 +32,10 @@ export function renderToday(host, { graph, state, record, reviewCount, el, palet
   host.append(el('h4', { class: 'today-heading', text: target ? `Next up toward ${target.name}` : 'Ready to study' }));
   if (!next.length) host.append(el('p', { class: 'edge-note', text: target ? 'Nothing is ready on this path: mark the skills it rests on first.' : 'Nothing is ready yet.' }));
   const list = el('ol', { class: 'today-list', id: 'today-next' });
-  for (const { node, hours } of next) {
+  for (const { node, hours, alsoAtLevel } of next) {
     const chip = node.courseCode ? el('span', { class: 'chip', text: node.courseCode }) : null;
     if (chip && palette?.[node.courseCode]) chip.style.setProperty('--chip', palette[node.courseCode]);
-    list.append(el('li', {}, el('button', { class: 'today-item', onclick: () => actions.select(node.id) }, el('span', { class: 'hud-next-name', text: node.name }), chip, hours != null ? el('span', { class: 'hud-hours', text: formatHours(hours) }) : null)));
+    list.append(el('li', {}, el('button', { class: 'today-item', onclick: () => actions.select(node.id) }, el('span', { class: 'hud-next-name', text: node.name }), chip, alsoAtLevel ? el('span', { class: 'hud-hours hud-tied', title: `${alsoAtLevel} more ${branchOf(node)} skill${alsoAtLevel === 1 ? '' : 's'} at this level, equally ready`, text: `+${alsoAtLevel}` }) : null, hours != null ? el('span', { class: 'hud-hours', text: formatHours(hours) }) : null)));
   }
   if (next.length) host.append(list);
   const recent = recentAnswers(record, graph, 8);

@@ -102,13 +102,25 @@ export function unlockCounts(index, ids) {
   return reach;
 }
 
-// Next up: frontier skills on the remaining path, lowest level first, then those that unlock the
-// most of the remaining path.
+// The branch a skill climbs in: its course on helix maps, else its domain.
+export const branchOf = node => node.courseCode ?? node.domain ?? 'Other';
+
+// Next up: the map is built from the bottom up, so each course (branch) is represented by one skill:
+// its lowest ready skill on the remaining path. Skills at the same level in a branch count equally
+// (ready skills are never prerequisites of each other, since a prerequisite must already be
+// proficient); the one that unlocks the most of the path stands for them, and alsoAtLevel says how
+// many others share its level. A skill above them waits until they are done. A branch with nothing
+// ready yet is left out. Across branches: lowest level first, then those that unlock the most.
 export function nextUp(graph, targetId, { limit = 8, index = prerequisiteIndex(graph), front = frontier(graph, index) } = {}) {
   const remaining = remainingPath(graph, targetId, index), unlocks = unlockCounts(index, remaining);
-  return [...remaining].filter(id => front.has(id)).map(id => index.byId.get(id))
-    .sort((a, b) => levelOf(a) - levelOf(b) || unlocks(b.id) - unlocks(a.id) || byLevel(a, b))
-    .slice(0, limit).map(n => ({ node: n, hours: effortHours(graph, n), unlocks: unlocks(n.id) }));
+  const ready = [...remaining].filter(id => front.has(id)).map(id => index.byId.get(id)), floor = new Map();
+  for (const n of ready) floor.set(branchOf(n), Math.min(floor.get(branchOf(n)) ?? Infinity, levelOf(n)));
+  const order = (a, b) => levelOf(a) - levelOf(b) || unlocks(b.id) - unlocks(a.id) || byLevel(a, b), pick = new Map(), tied = new Map();
+  for (const n of ready.filter(n => levelOf(n) === floor.get(branchOf(n))).sort(order)) {
+    const b = branchOf(n); tied.set(b, (tied.get(b) ?? -1) + 1); if (!pick.has(b)) pick.set(b, n);
+  }
+  return [...pick.values()].sort(order).slice(0, limit)
+    .map(n => ({ node: n, hours: effortHours(graph, n), unlocks: unlocks(n.id), alsoAtLevel: tied.get(branchOf(n)) }));
 }
 
 // A valid study order for a set of skills: every skill after the prerequisites it has inside the set,
