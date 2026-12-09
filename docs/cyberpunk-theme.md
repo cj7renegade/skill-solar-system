@@ -1,7 +1,7 @@
 # Cyberpunk HUD theme
 
 JC's brief of 2026-11-06. Reference notes: [cyberpunk-reference-notes.md](cyberpunk-reference-notes.md).
-Branch `cyberpunk-theme`. JC approved the style guide on 2026-11-06, and the branch was then rebased
+Merged in PR #34, with a follow-up in PR #35. JC approved the style guide on 2026-11-06, and the branch was then rebased
 onto `main` after the AI lessons merge (PR #33), so the lesson components are styled too.
 
 ## Phase 1: tokens and theme switch (done)
@@ -206,3 +206,34 @@ guide is `src/theme/styleguide.js`, opened from **File ▸ Settings… ▸ Devel
   existing behaviour in both themes, and was not changed here.
 - **Skill codes** (`MTH-QNT-022`) are derived from the map (course, type, place in the course). They
   are not stored in it, so they can shift if skills are added.
+
+## Verification and final report (2026-12-09)
+
+Run on `main` at `2d06323`, after every later merge (PRs #35 to #39: theme buttons, map overlay
+toggles, Next up, Proficiency Check and its real run), so the theme was checked with everything that
+came after it.
+
+| Check | Result |
+| --- | --- |
+| Contrast (`node scripts/check-contrast.mjs`) | 28 of 28 pairs pass WCAG 2.2 |
+| Unit tests (`npm test`, includes `tests/theme.test.mjs`) | 387 tests: 381 pass, 0 fail, 6 skipped (the real-map tests) |
+| Style guide (`tests/styleguide-e2e.mjs`) | 19 checks pass |
+| App shell (`tests/cyberpunk-e2e.mjs`) | 17 checks pass |
+| Learner flow on a copy of the Humanoid map (`tests/learner-e2e.mjs`) | 49 checks pass |
+| Proficiency Check view, which came after the theme (`tests/checks-e2e.mjs`) | 48 checks pass |
+| Frame rate on a copy of the Humanoid map (`tests/theme-fps.mjs`) | Unchanged from Phase 4 (below) |
+
+| Appearance | Orbit: median | Orbit: worst 5 % | Idle: median |
+| --- | --- | --- | --- |
+| Classic | 59.9 fps | 59.5 fps | 59.9 fps |
+| Cyberpunk HUD (bloom off) | 59.9 fps | 59.5 fps | 59.9 fps |
+| Cyberpunk HUD with bloom | 59.9 fps | 59.5 fps | 59.9 fps |
+
+- **Data:** `Maps/Humanoid-Helix-Atlas.json` is unchanged (SHA-256 `7a56b775…`). Every test used a
+  temporary folder or a copy of the map.
+- **Screenshots:** none were retaken. The committed sets in `docs/screenshots/cyberpunk/` were left
+  as they are.
+- **Still open, for JC:** Classic is still the default theme. `src/theme/appearance.js` says Classic
+  stays the default "until the Cyberpunk style guide is approved". The style guide was approved on
+  2026-11-06, but switching the default is a product decision, so it is left for JC.
+- **Deferred items** (above) are unchanged.
