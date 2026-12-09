@@ -168,7 +168,7 @@ function renderLearner(){
   renderHud($('hud'),{graph,state,palette:palette(),reviewCount:reviewLeft(safeStorage,graph),el,actions:{
     setTarget:id=>{storeTarget(safeStorage,graph,id);render();message(`Working toward ${graph.nodes.find(n=>n.id===id)?.name}.`);},
     select:flyTo,openReview:()=>review.open(),pathTo:id=>setPath(id)}});
-  viewer?.frontier(state.frontier);viewer?.target(state.target);viewer?.keep(state.next.slice(0,8).map(x=>x.node.id));
+  viewer?.frontier(state.frontier);viewer?.target(state.target);viewer?.keep(state.next.map(x=>x.node.id));
 }
 // --- Path mode ----------------------------------------------------------------------------------
 // "Path to…" any skill or milestone: the remaining path stays lit on the map, everything else dims,
