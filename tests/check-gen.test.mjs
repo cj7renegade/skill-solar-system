@@ -5,14 +5,13 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
-import { readFileSync } from 'node:fs';
 import { buildLessonContext } from '../src/lesson-context.js';
 import { prerequisiteIndex } from '../src/learner.js';
 
 const require = createRequire(import.meta.url);
 const SDK = require('@anthropic-ai/sdk');
 const cg = require('../desktop/check-gen.cjs');
-export const fixture = () => JSON.parse(readFileSync(new URL('./fixtures/check-quant.json', import.meta.url), 'utf8'));
+import { fixture, mockClient } from './check-helpers.mjs';
 
 const node = (id, extra = {}) => ({ id, name: `Skill ${id}`, domain: 'Robotics', description: `About ${id}.`, position: [0, 0, 0], proficiency80: null, ...extra });
 const graph = { layout: { type: 'helix', topLevel: 244 }, metadata: {},
@@ -74,20 +73,6 @@ test('what the page sees before submitting carries no key, no explanation and no
 });
 
 // --- Generation with a mocked client ------------------------------------------------------------
-export function mockClient(replies) {
-  const requests = [];
-  return { requests, beta: { messages: { stream: (params, options) => {
-    requests.push({ params, options });
-    const next = replies.shift();
-    return { on: () => {}, finalMessage: async () => {
-      if (options?.signal?.aborted) throw new SDK.APIUserAbortError();
-      if (next === undefined) throw Error('No more scripted replies.');
-      const r = typeof next === 'function' ? next(params) : next;
-      if (r.error) throw r.error;
-      return { content: [{ type: 'text', text: r.text }], stop_reason: r.stop || 'end_turn', model: params.model, usage: { input_tokens: 1000, output_tokens: 500 } };
-    } };
-  } } } };
-}
 const json = v => ({ text: JSON.stringify(v) });
 
 test('a check whose numeric keys all hold locally takes one request, with the request shape the docs require', async () => {

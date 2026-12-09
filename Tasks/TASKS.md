@@ -18,7 +18,7 @@ Plan: `docs/proficiency-check-plan.md`.
 - [x] Plan written after reading the code and the docs
 - [x] Phase 1: check store (attempts per node, status helpers, export/import with lessons)
 - [x] Phase 2: generation in the main process (context, schema, validation, answer-key check, retry)
-- [ ] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
+- [x] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
 - [ ] Phase 4: card button and badge, check view, results, flag, abandon
 - [ ] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
 - [ ] Phase 6: Settings ▸ Proficiency Check, usage and cap
