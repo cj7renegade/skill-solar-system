@@ -1,0 +1,184 @@
+{
+  "runAt": "2026-12-09T05:54:11.415Z",
+  "settings": {
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "passThreshold": 0.8,
+    "requiredPasses": 2,
+    "minDaysBetweenPasses": 2,
+    "askBeforeGenerating": true,
+    "mix": {
+      "QUANT": {
+        "mcq": 3,
+        "numeric": 5,
+        "short": 2
+      },
+      "QUAL": {
+        "mcq": 4,
+        "numeric": 2,
+        "short": 4
+      }
+    }
+  },
+  "pricingChecked": "2026-12-08",
+  "skills": [
+    {
+      "label": "hx-elx-soldering-tht",
+      "id": "hx-elx-soldering-tht",
+      "name": "Solder through-hole components",
+      "type": "QUAL",
+      "handsOn": true,
+      "lessonUsed": "ai",
+      "generationSeconds": 30.27,
+      "gradingSeconds": 3.508,
+      "stages": [
+        "writing",
+        "checking"
+      ],
+      "mix": {
+        "mcq": 4,
+        "numeric": 2,
+        "short": 4
+      },
+      "safetyOrProcedure": 5,
+      "verification": {
+        "numeric": 2,
+        "local": 2,
+        "model": 0,
+        "mismatches": [],
+        "failed": [],
+        "localRepairs": [],
+        "repaired": [],
+        "replaced": [],
+        "dropped": [],
+        "kept": 10
+      },
+      "score": "7/10",
+      "passed": false,
+      "graderDisagreements": [],
+      "tokens": {
+        "generation": {
+          "in": 3754,
+          "out": 6437
+        },
+        "keyCheck": {
+          "in": 0,
+          "out": 0
+        },
+        "grading": {
+          "in": 1833,
+          "out": 344
+        }
+      },
+      "cost": 0.0117,
+      "costSteps": {
+        "generation": 0.0037,
+        "keyCheck": 0,
+        "grading": 0.008
+      },
+      "byStepModel": {
+        "generation": {
+          "claude-haiku-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 3750,
+            "output": 6437
+          }
+        },
+        "keyCheck": {},
+        "grading": {
+          "claude-sonnet-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 1829,
+            "output": 344
+          }
+        }
+      }
+    },
+    {
+      "label": "hx-ai-python-ml-env",
+      "id": "hx-ai-python-ml-env",
+      "name": "Set up a Python machine learning environment",
+      "type": "QUAL",
+      "handsOn": true,
+      "lessonUsed": "ai",
+      "generationSeconds": 35.367,
+      "gradingSeconds": 3.217,
+      "stages": [
+        "writing",
+        "checking"
+      ],
+      "mix": {
+        "mcq": 4,
+        "numeric": 2,
+        "short": 4
+      },
+      "safetyOrProcedure": 5,
+      "verification": {
+        "numeric": 2,
+        "local": 2,
+        "model": 0,
+        "mismatches": [],
+        "failed": [],
+        "localRepairs": [],
+        "repaired": [],
+        "replaced": [],
+        "dropped": [],
+        "kept": 10
+      },
+      "score": "7/10",
+      "passed": false,
+      "graderDisagreements": [],
+      "tokens": {
+        "generation": {
+          "in": 3697,
+          "out": 7789
+        },
+        "keyCheck": {
+          "in": 0,
+          "out": 0
+        },
+        "grading": {
+          "in": 1932,
+          "out": 323
+        }
+      },
+      "cost": 0.0125,
+      "costSteps": {
+        "generation": 0.0044,
+        "keyCheck": 0,
+        "grading": 0.0081
+      },
+      "byStepModel": {
+        "generation": {
+          "claude-haiku-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 3693,
+            "output": 7789
+          }
+        },
+        "keyCheck": {},
+        "grading": {
+          "claude-sonnet-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 1928,
+            "output": 323
+          }
+        }
+      }
+    }
+  ],
+  "unchanged": {
+    "watched": [
+      "Maps",
+      "%APPDATA%\\skill-solar-system\\lessons",
+      "%APPDATA%\\skill-solar-system\\proficiency",
+      "%APPDATA%\\skill-solar-system\\checks"
+    ],
+    "files": 883,
+    "changed": []
+  }
+}

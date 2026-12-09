@@ -1,0 +1,470 @@
+{
+  "label": "hx-elx-soldering-tht",
+  "skill": {
+    "id": "hx-elx-soldering-tht",
+    "name": "Solder through-hole components",
+    "course": "ELX",
+    "type": "QUAL",
+    "practice": "hands-on",
+    "handsOn": true
+  },
+  "lessonUsed": "ai",
+  "generationSeconds": 30.27,
+  "gradingSeconds": 3.508,
+  "stages": [
+    "writing",
+    "checking"
+  ],
+  "expected": {
+    "q1": true,
+    "q3": false,
+    "q5": true,
+    "q8": true,
+    "q2": true,
+    "q6": false,
+    "q4": true,
+    "q7": false,
+    "q9": true,
+    "q10": true
+  },
+  "disagreements": [],
+  "attempt": {
+    "attemptId": "chk_mxfpr925_a51ef3862a",
+    "nodeId": "hx-elx-soldering-tht",
+    "mapKey": "humanoid-helix-v1",
+    "createdAt": "2026-12-09T05:54:41.693Z",
+    "submittedAt": "2026-12-09T05:54:45.201Z",
+    "promptVersion": "check-v2",
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "inputHash": "0c450f19377ba020902420e5e1174559a95817dc5e4618065b64eebe80262572",
+    "handsOn": true,
+    "noLesson": false,
+    "questions": [
+      {
+        "id": "q1",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "When a through-hole joint is good, the solder forms a concave fillet running from the pad up the lead. Which description best matches a correct concave fillet?",
+        "objective": "Form a concave fillet joint that wets both the pad and the lead, in the right order.",
+        "choices": [
+          "A rounded ball of solder sitting on top of the pad, touching the lead only at its tip",
+          "A smooth, curved surface that rises from the pad and climbs the lead, curving inward like a cove",
+          "A flat, thick layer of solder that covers the pad and the lead end with a sharp vertical edge",
+          "A spike of solder pulled out along the lead, with no visible contact at the pad edge"
+        ],
+        "correctIndex": 1,
+        "explanation": "A correct fillet is concave: it curves inward from the pad up the lead, showing that the molten solder wetted both surfaces. The ball on top (first choice) is the main distractor, a sign of poor wetting and a dry joint.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q2",
+        "type": "numeric",
+        "focus": "procedure",
+        "prompt": "A tip thermometer reads 400 °F. Convert this reading to degrees Celsius, giving your answer to one decimal place.",
+        "objective": "Set up a soldering iron and tin its tip so heat transfers well to the pad and lead.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 204.4,
+        "unit": "°C",
+        "tolerance": {
+          "mode": "relative",
+          "value": 0.5
+        },
+        "solution": "Subtract 32 from 400 °F to get 368 °F. Multiply by 5/9: 368 × 5/9 = 204.4 °C.",
+        "checkExpression": "(400-32)*5/9",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q3",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "A joint shows solder that looks like a dull ball sitting on top of the lead, with no spread onto the pad and a clear gap at the pad edge. Which defect does this most likely show?",
+        "objective": "Inspect through-hole joints and tell good joints from cold, dry or bridged ones.",
+        "choices": [
+          "A solder bridge, because solder has crossed to a neighbouring pad",
+          "A dry joint, because the solder did not wet the pad or lead surfaces",
+          "A correct fillet, because solder rounded up on the lead",
+          "An over-tinned tip, because the iron left too much solder on the joint"
+        ],
+        "correctIndex": 1,
+        "explanation": "Solder that sits as a ball on the lead without wetting the pad is a dry joint, meaning the surfaces were not properly heated and wetted. A solder bridge (first choice) connects two separate conductors, which this description does not mention.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q4",
+        "type": "short",
+        "focus": "procedure",
+        "prompt": "Explain why the pad and the lead must both be heated before solder is fed into the joint, rather than melting the solder wire directly onto the iron tip.",
+        "objective": "Form a concave fillet joint that wets both the pad and the lead, in the right order.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Solder wets a metal surface only when that surface is hot enough. Heating the pad and lead first lets the solder flow onto both and form a fillet; solder melted on the tip and dropped on a cold joint produces a cold joint.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "The pad and lead must be heated to the joint temperature first so that the solder wets both surfaces and flows up the lead to form a concave fillet. Solder melted on the tip and then dropped onto cold metal will not wet properly and forms a cold joint.",
+        "rubric": {
+          "points": [
+            "Pad and lead must reach temperature before solder is applied",
+            "Solder must wet both the pad and the lead to form a fillet",
+            "Solder dropped onto cold metal forms a cold or dry joint"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q5",
+        "type": "mcq",
+        "focus": "safety",
+        "prompt": "During a soldering session you notice fumes that sting your eyes and make your throat feel tight. What is the correct first response?",
+        "objective": "Set up a soldering iron and tin its tip so heat transfers well to the pad and lead.",
+        "choices": [
+          "Keep soldering and wipe your eyes with the back of your glove",
+          "Turn the iron up to shorten the time each joint produces fumes",
+          "Stop soldering, return the iron to its stand, and move to fresh air before checking the workspace",
+          "Blow across the joint with your breath to clear the fumes away from your face"
+        ],
+        "correctIndex": 2,
+        "explanation": "Stop, park the hot iron in its stand, and move to fresh air. Continuing to solder exposes you to more fumes, and raising the temperature increases fume output, the main distractor.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q6",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A reel of solder wire has a diameter of 1.0 mm. You cut 500 mm of wire for one board. Assuming the wire is a straight cylinder, what is its volume in mm³? Give your answer to one decimal place.",
+        "objective": "Form a concave fillet joint that wets both the pad and the lead, in the right order.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 392.7,
+        "unit": "mm³",
+        "tolerance": {
+          "mode": "relative",
+          "value": 0.5
+        },
+        "solution": "Radius = 1.0 mm / 2 = 0.5 mm. Cross-sectional area = π × (0.5 mm)² = 0.785 mm². Volume = 0.785 mm² × 500 mm = 392.7 mm³.",
+        "checkExpression": "pi*(1.0/2)^2*500",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q7",
+        "type": "short",
+        "focus": "procedure",
+        "prompt": "Before you switch on an iron to start a new board, name two checks you should make on the tip, the stand and the workspace.",
+        "objective": "Set up a soldering iron and tin its tip so heat transfers well to the pad and lead.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "A tip that is oxidised or unclean transfers heat poorly, and an unsecured hot iron is a burn and fire risk. Checking the tip, the stand and the workspace before heating prevents both problems.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Check that the tip is clean and can be tinned, and that the iron sits securely in a stand. Check that the workspace is clear of flammable material and that the bench is ventilated.",
+        "rubric": {
+          "points": [
+            "Tip is clean and tinnable before heating",
+            "Iron rests securely in a stand",
+            "Workspace is clear of flammable items",
+            "Ventilation is adequate for fumes"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q8",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "Two adjacent pads are joined by a smooth bridge of solder across the gap. A joint on a neighbouring pin looks shiny and fully wetted. Which of the following is the best description of a good joint in this case?",
+        "objective": "Inspect through-hole joints and tell good joints from cold, dry or bridged ones.",
+        "choices": [
+          "A joint with a bright, smooth fillet that wets both the pad and lead and does not touch any other pad",
+          "A joint with a grainy surface and a crack around the lead, showing the solder cooled while moving",
+          "A joint that is dull and ball-shaped on the lead, with no wetting on the pad",
+          "A joint where the solder has spread across into the gap to touch another pad"
+        ],
+        "correctIndex": 0,
+        "explanation": "A good joint has a bright, smooth, concave fillet that wets both surfaces and stays on its own pad. The bridge across the gap (last choice) is the defect, not a good joint, and the grainy cracked surface describes a cold joint.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q9",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "After a joint has cooled, name two visual features that show it has wetted properly and is not a cold joint.",
+        "objective": "Inspect through-hole joints and tell good joints from cold, dry or bridged ones.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "A good joint has a smooth, shiny, concave fillet that wets both the pad and the lead. Matte or grainy surfaces and joints that look disturbed as they cooled are signs of a cold joint.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "A good joint has a smooth, shiny surface and a concave fillet that climbs the lead and spreads across the pad. It does not look dull, grainy or disturbed.",
+        "rubric": {
+          "points": [
+            "Smooth, shiny surface",
+            "Concave fillet that climbs the lead",
+            "Solder spread across the pad",
+            "Not dull, grainy or disturbed as it cooled"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q10",
+        "type": "short",
+        "focus": "safety",
+        "prompt": "Name two stop conditions that should make you turn the iron off and leave it in its stand before you continue working on the board.",
+        "objective": "Set up a soldering iron and tin its tip so heat transfers well to the pad and lead.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Stop conditions are situations where continuing is unsafe or will damage the work. A damaged cord, a loose or unstable stand, and a tip that will not hold solder are all reasons to stop and make the iron safe.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Stop if the iron cord is damaged or the iron is not sitting securely in its stand. Stop if the tip will not take solder or if you smell burning insulation or see smoke from the wiring.",
+        "rubric": {
+          "points": [
+            "Damaged or overheated cord or plug",
+            "Iron not secured in its stand",
+            "Tip will not tin, meaning it is oxidised or worn",
+            "Smoke or burning smell from the work or equipment"
+          ],
+          "required": 2
+        }
+      }
+    ],
+    "responses": {
+      "q1": {
+        "choice": 1
+      },
+      "q2": {
+        "value": "204.4",
+        "unit": ""
+      },
+      "q3": {
+        "choice": 2
+      },
+      "q4": {
+        "text": "The pad and lead must be heated to the joint temperature first so that the solder wets both surfaces and flows up the lead to form a concave fillet. Solder melted on the tip and then dropped onto cold metal will not wet properly and forms a cold joint."
+      },
+      "q5": {
+        "choice": 2
+      },
+      "q6": {
+        "value": "589.05",
+        "unit": ""
+      },
+      "q7": {
+        "text": "It depends on the situation and on what you are doing at the time."
+      },
+      "q8": {
+        "choice": 0
+      },
+      "q9": {
+        "text": "A good joint has a smooth, shiny surface and a concave fillet that climbs the lead and spreads across the pad. It does not look dull, grainy or disturbed."
+      },
+      "q10": {
+        "text": "Stop if the iron cord is damaged or the iron is not sitting securely in its stand. Stop if the tip will not take solder or if you smell burning insulation or see smoke from the wiring."
+      }
+    },
+    "perQuestionResult": [
+      {
+        "id": "q1",
+        "correct": true,
+        "given": 1,
+        "note": null
+      },
+      {
+        "id": "q2",
+        "correct": true,
+        "given": {
+          "value": "204.4",
+          "unit": ""
+        },
+        "value": 204.4,
+        "note": null
+      },
+      {
+        "id": "q3",
+        "correct": false,
+        "given": 2,
+        "note": null
+      },
+      {
+        "id": "q4",
+        "correct": true,
+        "given": "The pad and lead must be heated to the joint temperature first so that the solder wets both surfaces and flows up the lead to form a concave fillet. Solder melted on the tip and then dropped onto cold metal will not wet properly and forms a cold joint.",
+        "pointsMatched": 3,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct. You explained that the pad and lead must be hot first, that the solder must wet both to form a fillet, and that solder on cold metal gives a cold joint.",
+        "note": null
+      },
+      {
+        "id": "q5",
+        "correct": true,
+        "given": 2,
+        "note": null
+      },
+      {
+        "id": "q6",
+        "correct": false,
+        "given": {
+          "value": "589.05",
+          "unit": ""
+        },
+        "value": 589.05,
+        "note": null
+      },
+      {
+        "id": "q7",
+        "correct": false,
+        "given": "It depends on the situation and on what you are doing at the time.",
+        "pointsMatched": 0,
+        "required": 2,
+        "graderSaid": false,
+        "feedback": "This answer doesn't name any checks. You needed two, such as a clean tinnable tip, an iron secure in its stand, a workspace clear of flammables, or adequate ventilation.",
+        "note": null
+      },
+      {
+        "id": "q8",
+        "correct": true,
+        "given": 0,
+        "note": null
+      },
+      {
+        "id": "q9",
+        "correct": true,
+        "given": "A good joint has a smooth, shiny surface and a concave fillet that climbs the lead and spreads across the pad. It does not look dull, grainy or disturbed.",
+        "pointsMatched": 4,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct. You named a smooth, shiny surface, a concave fillet climbing the lead, solder spread across the pad, and the absence of a dull or grainy look.",
+        "note": null
+      },
+      {
+        "id": "q10",
+        "correct": true,
+        "given": "Stop if the iron cord is damaged or the iron is not sitting securely in its stand. Stop if the tip will not take solder or if you smell burning insulation or see smoke from the wiring.",
+        "pointsMatched": 4,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct. You gave a damaged cord, an iron not secure in its stand, a tip that won't tin, and smoke or a burning smell as stop conditions.",
+        "note": null
+      }
+    ],
+    "score": 7,
+    "outOf": 10,
+    "passed": false,
+    "tokensIn": 5587,
+    "tokensOut": 6781,
+    "cost": 0.0117,
+    "usageSteps": {
+      "generation": {
+        "in": 3754,
+        "out": 6437
+      },
+      "keyCheck": {
+        "in": 0,
+        "out": 0
+      },
+      "grading": {
+        "in": 1833,
+        "out": 344
+      }
+    },
+    "costSteps": {
+      "generation": 0.0037,
+      "keyCheck": 0,
+      "grading": 0.008
+    },
+    "byStepModel": {
+      "generation": {
+        "claude-haiku-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 3750,
+          "output": 6437
+        }
+      },
+      "keyCheck": {},
+      "grading": {
+        "claude-sonnet-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 1829,
+          "output": 344
+        }
+      }
+    },
+    "seconds": {
+      "generation": 30.1,
+      "grading": 3.5
+    },
+    "status": "graded",
+    "verification": {
+      "checkedAt": "2026-12-09T05:54:41.557Z",
+      "numeric": 2,
+      "local": 2,
+      "model": 0,
+      "mismatches": [],
+      "failed": [],
+      "localRepairs": [],
+      "repaired": [],
+      "replaced": [],
+      "dropped": [],
+      "kept": 10,
+      "log": [
+        {
+          "id": "q2",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q6",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        }
+      ]
+    },
+    "flags": {}
+  }
+}
