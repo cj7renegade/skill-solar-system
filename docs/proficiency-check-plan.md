@@ -177,7 +177,7 @@ generation and grading requests.
 ### Real run: pending
 
 *Superseded later the same day: once a working key was saved, `m-add` and `m-absolute` ran for real;
-see "Real run" further down. The hands-on and QUAL skills below have not been run yet.*
+see "Real run" further down. The hands-on and QUAL skills ran on 2026-12-09: see "Real run, part 2".*
 
 `npx electron scripts/real-check-run.cjs` found the key the app saved, but Anthropic refused it
 (state `key-rejected`, the same check the Guide uses), so no check was generated.
@@ -568,3 +568,23 @@ list.
 the abandon step: its made-up retake prompts had only two real words and almost the same digits, so
 every question counted as a repeat and the retake was flagged. The filler is now spelled in letters;
 48 checks pass again. The app code was not changed.
+
+**Real run, part 2** (2026-12-09, `npx electron scripts/real-check-run.cjs hx-elx-soldering-tht
+hx-ai-python-ml-env`, Haiku 5.5 writing, Sonnet 5.5 grading). Each skill's AI lesson was copied in.
+
+| Skill | Generated | Graded | Repairs | Score (scripted) | Tokens in/out (gen + grade) | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Solder through-hole components (`hx-elx-soldering-tht`, QUAL, hands-on) | 30.3 s | 3.5 s | none | 7/10, as scripted | 5,587 / 6,781 | $0.0117 |
+| Set up a Python ML environment (`hx-ai-python-ml-env`, QUAL, hands-on) | 35.4 s | 3.2 s | none | 7/10, as scripted | 5,629 / 8,112 | $0.0125 |
+
+- 10 sound questions in each check: no key mismatches, nothing repaired, replaced or dropped. The
+  2 numeric keys in each check were verified locally.
+- The grader agreed with every scripted short answer. Grading the 4 short answers with Sonnet is
+  about two thirds of each check's cost.
+- The soldering check has 2 safety questions (fumes, stop conditions) and 3 procedure questions, as
+  hands-on skills require.
+- The maps, lessons, proficiency and the real check store were unchanged (883 files hashed before
+  and after).
+- Records: `docs/samples/checks/hx-elx-soldering-tht.json`, `hx-ai-python-ml-env.json` and
+  `run-summary-2026-12-09.json`. The script writes `run-summary.json`; it was renamed so the first
+  run's summary is kept.

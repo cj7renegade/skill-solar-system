@@ -1,0 +1,471 @@
+{
+  "label": "hx-ai-python-ml-env",
+  "skill": {
+    "id": "hx-ai-python-ml-env",
+    "name": "Set up a Python machine learning environment",
+    "course": "AIL",
+    "type": "QUAL",
+    "practice": "hands-on",
+    "handsOn": true
+  },
+  "lessonUsed": "ai",
+  "generationSeconds": 35.367,
+  "gradingSeconds": 3.217,
+  "stages": [
+    "writing",
+    "checking"
+  ],
+  "expected": {
+    "q1": true,
+    "q2": false,
+    "q3": true,
+    "q4": true,
+    "q5": true,
+    "q6": false,
+    "q7": true,
+    "q8": false,
+    "q9": true,
+    "q10": true
+  },
+  "disagreements": [],
+  "attempt": {
+    "attemptId": "chk_mxfps32q_f281eeca5d",
+    "nodeId": "hx-ai-python-ml-env",
+    "mapKey": "humanoid-helix-v1",
+    "createdAt": "2026-12-09T05:55:20.594Z",
+    "submittedAt": "2026-12-09T05:55:23.821Z",
+    "promptVersion": "check-v2",
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "inputHash": "31d05d2fc0293125a46dcade50d02ae0dad1b59d02d05b556cc8ed97afadbe9f",
+    "handsOn": true,
+    "noLesson": false,
+    "questions": [
+      {
+        "id": "q1",
+        "type": "mcq",
+        "focus": "procedure",
+        "prompt": "Which sequence correctly sets up a project Python environment for NumPy, scikit-learn, Jupyter and PyTorch?",
+        "objective": "Create an isolated Python virtual environment and install NumPy, scikit-learn, Jupyter and PyTorch into it without touching the system Python.",
+        "choices": [
+          "Install PyTorch into the system Python, then create the environment, then activate it",
+          "Create the environment, activate it, confirm the interpreter path points inside it, then install the packages",
+          "Activate the system Python, install the packages, then create the environment",
+          "Create the environment, install the packages, then activate it"
+        ],
+        "correctIndex": 1,
+        "explanation": "The environment must exist and be active, and the interpreter must be confirmed inside it, before any install. Installing first and activating afterward (the last choice) puts the packages in whichever interpreter was active during the install, which is the main mistake this order prevents.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q2",
+        "type": "mcq",
+        "focus": "safety",
+        "prompt": "You need NumPy for one project and must leave the system Python unchanged. Which choice is the safest?",
+        "objective": "Create an isolated Python virtual environment and install NumPy, scikit-learn, Jupyter and PyTorch into it without touching the system Python.",
+        "choices": [
+          "Run sudo pip install numpy so the package is available to every user",
+          "Run pip install numpy from a plain shell because it only adds one library",
+          "Run pip install --upgrade numpy from the system interpreter to clear version conflicts",
+          "Activate the project's virtual environment, confirm which python and pip will run, then run pip install numpy"
+        ],
+        "correctIndex": 3,
+        "explanation": "Confirming the active interpreter before installing keeps packages inside the project. Using sudo with the system interpreter (the first choice) is the main hazard, because it can overwrite system-managed packages that other tools depend on.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q3",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "Which requirements line best supports rebuilding the same NumPy version on another machine?",
+        "objective": "Pin and record exact package versions so the environment can be rebuilt on another machine.",
+        "choices": [
+          "numpy==1.26.4",
+          "numpy",
+          "numpy>=1.20",
+          "numpy latest"
+        ],
+        "correctIndex": 0,
+        "explanation": "An exact pin (==) fixes the version so a rebuild installs the same release. A bare name or a lower bound (>=) lets pip choose whatever version is current on the day of installation, which is the main mistake that breaks reproducibility.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q4",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "A learner installed a CPU-only PyTorch build on a machine with a working NVIDIA driver. Running torch.cuda.is_available() prints False. What does this result establish?",
+        "objective": "Check whether PyTorch can see a CUDA GPU and interpret the result correctly.",
+        "choices": [
+          "The GPU is broken and must be replaced",
+          "Training will run on the CPU at the same speed as on a GPU",
+          "The installed PyTorch build cannot use CUDA, so PyTorch reports False even with a working driver",
+          "The virtual environment is not activated"
+        ],
+        "correctIndex": 2,
+        "explanation": "The check reports what the installed PyTorch build can use, so a CPU-only build returns False even when the GPU and driver are fine. Concluding that the GPU is broken (the first choice) is the main mistake, because the result does not test the hardware itself.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q5",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A requirements file pins 12 packages. You then add 3 new pinned packages and remove 2 of the original pins. How many package lines does the file contain afterward?",
+        "objective": "Pin and record exact package versions so the environment can be rebuilt on another machine.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 13,
+        "unit": "lines",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Start with 12 lines. Add 3 gives 15 lines. Remove 2 gives 13 lines.",
+        "checkExpression": "12+3-2",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q6",
+        "type": "numeric",
+        "focus": "procedure",
+        "prompt": "A PyTorch wheel file of 800 MB downloads at a steady 20 MB/s. How many seconds does the download take?",
+        "objective": "Create an isolated Python virtual environment and install NumPy, scikit-learn, Jupyter and PyTorch into it without touching the system Python.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 40,
+        "unit": "s",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Time equals size divided by rate: 800 MB divided by 20 MB/s gives 40 s.",
+        "checkExpression": "800/20",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q7",
+        "type": "short",
+        "focus": "procedure",
+        "prompt": "Explain what activating a virtual environment changes in your shell, and what you should check before installing packages.",
+        "objective": "Create an isolated Python virtual environment and install NumPy, scikit-learn, Jupyter and PyTorch into it without touching the system Python.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Activation points the shell's python and pip commands at the environment's own interpreter. Checking which python and pip run before installing confirms that packages go into the project rather than the system installation.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Activation makes the shell's python and pip commands refer to the environment's own interpreter and library folder, so installs stay in the project. Before installing, check that which python or where python (on Windows) points inside the environment folder, and that the shell prompt shows the environment name.",
+        "rubric": {
+          "points": [
+            "Activation makes python and pip refer to the environment's own interpreter",
+            "Packages installed afterward go into the environment, not the system Python",
+            "Check that the python path points inside the environment folder",
+            "Check the shell prompt or environment indicator before installing"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q8",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "Describe what a recorded package list must contain so that someone else can rebuild your environment, and explain why package names alone are not enough.",
+        "objective": "Pin and record exact package versions so the environment can be rebuilt on another machine.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "A name alone lets the installer choose whatever release is current on the rebuild day, so the environment can differ. Exact version numbers, the Python version, and a saved file kept with the project together make a rebuild repeatable.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "The record should give the exact version of each package, including the Python version used, and be saved as a file kept with the project. Names alone are not enough because the installer would pick the newest compatible release on the rebuild day, which may differ from the original.",
+        "rubric": {
+          "points": [
+            "Exact version number for each package",
+            "Python version used to build the environment",
+            "File saved with the project so it can be reused",
+            "Names alone let the installer choose a different, newer release"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q9",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "Explain how you would write down a GPU check result in your setup notes so that a later reader interprets it correctly.",
+        "objective": "Check whether PyTorch can see a CUDA GPU and interpret the result correctly.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "A bare True or False is easy to misread. Recording the exact command, the PyTorch build type, and the driver and operating system lets a later reader tell whether the result reflects the installed build, the hardware, or the software setup.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Record the exact command and its printed output, the PyTorch build (CPU-only or CUDA), the NVIDIA driver version, and the operating system. State that the result shows only whether this PyTorch build can use CUDA, not how fast training will run.",
+        "rubric": {
+          "points": [
+            "Exact command and its printed output",
+            "PyTorch build type, such as CPU-only or CUDA",
+            "Driver version and operating system",
+            "Note that the result does not by itself show training speed"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q10",
+        "type": "short",
+        "focus": "safety",
+        "prompt": "Name one hazard of installing packages with administrator rights into the system Python, and state the stop condition you would apply before continuing.",
+        "objective": "Create an isolated Python virtual environment and install NumPy, scikit-learn, Jupyter and PyTorch into it without touching the system Python.",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Administrator installs into the system Python can replace packages that the operating system relies on, and such damage can be hard to reverse. The safe response is to stop, activate the project environment, and install there instead.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "A hazard is that the install can replace or break system-managed packages that the operating system or other tools rely on, and that damage can be hard to undo. Stop as soon as a command asks for sudo or lists system library paths, then activate the project environment and install there.",
+        "rubric": {
+          "points": [
+            "Can replace or break system-managed packages",
+            "Damage may be hard to undo",
+            "Stop when a command asks for elevated rights or targets system paths",
+            "Activate the project environment and install there instead"
+          ],
+          "required": 2
+        }
+      }
+    ],
+    "responses": {
+      "q1": {
+        "choice": 1
+      },
+      "q2": {
+        "choice": 0
+      },
+      "q3": {
+        "choice": 0
+      },
+      "q4": {
+        "choice": 2
+      },
+      "q5": {
+        "value": "13",
+        "unit": ""
+      },
+      "q6": {
+        "value": "60",
+        "unit": ""
+      },
+      "q7": {
+        "text": "Activation makes the shell's python and pip commands refer to the environment's own interpreter and library folder, so installs stay in the project. Before installing, check that which python or where python (on Windows) points inside the environment folder, and that the shell prompt shows the environment name."
+      },
+      "q8": {
+        "text": "It depends on the situation and on what you are doing at the time."
+      },
+      "q9": {
+        "text": "Record the exact command and its printed output, the PyTorch build (CPU-only or CUDA), the NVIDIA driver version, and the operating system. State that the result shows only whether this PyTorch build can use CUDA, not how fast training will run."
+      },
+      "q10": {
+        "text": "A hazard is that the install can replace or break system-managed packages that the operating system or other tools rely on, and that damage can be hard to undo. Stop as soon as a command asks for sudo or lists system library paths, then activate the project environment and install there."
+      }
+    },
+    "perQuestionResult": [
+      {
+        "id": "q1",
+        "correct": true,
+        "given": 1,
+        "note": null
+      },
+      {
+        "id": "q2",
+        "correct": false,
+        "given": 0,
+        "note": null
+      },
+      {
+        "id": "q3",
+        "correct": true,
+        "given": 0,
+        "note": null
+      },
+      {
+        "id": "q4",
+        "correct": true,
+        "given": 2,
+        "note": null
+      },
+      {
+        "id": "q5",
+        "correct": true,
+        "given": {
+          "value": "13",
+          "unit": ""
+        },
+        "value": 13,
+        "note": null
+      },
+      {
+        "id": "q6",
+        "correct": false,
+        "given": {
+          "value": "60",
+          "unit": ""
+        },
+        "value": 60,
+        "note": null
+      },
+      {
+        "id": "q7",
+        "correct": true,
+        "given": "Activation makes the shell's python and pip commands refer to the environment's own interpreter and library folder, so installs stay in the project. Before installing, check that which python or where python (on Windows) points inside the environment folder, and that the shell prompt shows the environment name.",
+        "pointsMatched": 4,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct: you explained that python and pip point to the environment's interpreter, that installs stay in the project, and that you should check the python path and the prompt before installing.",
+        "note": null
+      },
+      {
+        "id": "q8",
+        "correct": false,
+        "given": "It depends on the situation and on what you are doing at the time.",
+        "pointsMatched": 0,
+        "required": 2,
+        "graderSaid": false,
+        "feedback": "This answer does not address the question. A good answer would say the list needs exact package versions and the Python version, is saved with the project, and that names alone let the installer pick a different release.",
+        "note": null
+      },
+      {
+        "id": "q9",
+        "correct": true,
+        "given": "Record the exact command and its printed output, the PyTorch build (CPU-only or CUDA), the NVIDIA driver version, and the operating system. State that the result shows only whether this PyTorch build can use CUDA, not how fast training will run.",
+        "pointsMatched": 4,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct: you covered the command and its output, the PyTorch build, the driver and OS, and the point that the result says nothing about training speed.",
+        "note": null
+      },
+      {
+        "id": "q10",
+        "correct": true,
+        "given": "A hazard is that the install can replace or break system-managed packages that the operating system or other tools rely on, and that damage can be hard to undo. Stop as soon as a command asks for sudo or lists system library paths, then activate the project environment and install there.",
+        "pointsMatched": 4,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct: you named the risk of breaking system packages and the difficulty of undoing it, gave the stop condition, and said to install in the activated project environment instead.",
+        "note": null
+      }
+    ],
+    "score": 7,
+    "outOf": 10,
+    "passed": false,
+    "tokensIn": 5629,
+    "tokensOut": 8112,
+    "cost": 0.0125,
+    "usageSteps": {
+      "generation": {
+        "in": 3697,
+        "out": 7789
+      },
+      "keyCheck": {
+        "in": 0,
+        "out": 0
+      },
+      "grading": {
+        "in": 1932,
+        "out": 323
+      }
+    },
+    "costSteps": {
+      "generation": 0.0044,
+      "keyCheck": 0,
+      "grading": 0.0081
+    },
+    "byStepModel": {
+      "generation": {
+        "claude-haiku-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 3693,
+          "output": 7789
+        }
+      },
+      "keyCheck": {},
+      "grading": {
+        "claude-sonnet-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 1928,
+          "output": 323
+        }
+      }
+    },
+    "seconds": {
+      "generation": 35.3,
+      "grading": 3.2
+    },
+    "status": "graded",
+    "verification": {
+      "checkedAt": "2026-12-09T05:55:20.581Z",
+      "numeric": 2,
+      "local": 2,
+      "model": 0,
+      "mismatches": [],
+      "failed": [],
+      "localRepairs": [],
+      "repaired": [],
+      "replaced": [],
+      "dropped": [],
+      "kept": 10,
+      "log": [
+        {
+          "id": "q5",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q6",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        }
+      ]
+    },
+    "flags": {}
+  }
+}
