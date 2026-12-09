@@ -9,7 +9,7 @@ goals … with Claude in the desktop app and bring back the hierarchies soon."*
 The previous queue (core lessons, step 7) is preserved in Git: merged in PRs #24 and #25, its final
 queue file at `63426b9`.
 
-## In progress: Proficiency Check (branch `proficiency-check`, not pushed)
+## Done: Proficiency Check (PR #38; real run PR #39)
 
 JC's brief of 2026-12-08: a 10-question check per skill, written by a low-cost Claude model, graded
 mostly by the app, saved with the skill. Evidence only: it never sets proficiency.
@@ -26,7 +26,7 @@ Plan: `docs/proficiency-check-plan.md`.
 - [x] Real run: `m-add`, `m-absolute` (QUANT, 2026-12-08), `hx-elx-soldering-tht`, `hx-ai-python-ml-env` (QUAL, hands-on, 2026-12-09); see the plan
 - [ ] JC: decide default models, pass threshold, required passes, question mix
 
-## In progress: Cyberpunk HUD theme (branch `cyberpunk-theme`, not pushed)
+## Done: Cyberpunk HUD theme (PR #34, follow-up PR #35)
 
 JC's brief of 2026-11-06: a Cyberpunk HUD visual theme built as a design system (tokens, then a
 component kit reviewed on a style guide, then the app). Rebased onto `main` after the AI lessons
@@ -39,7 +39,8 @@ Reference notes: `docs/cyberpunk-reference-notes.md`.
 - [x] **JC: review the style guide.** Approved by JC on 2026-11-06 ("cyberpunk-theme approve").
 - [x] Phase 3: apply the kit to the app shell (header, learner HUD, skill card, legend, toolbar, lesson viewer, dialogs)
 - [x] Phase 4: 3D map styling (vignette, grid, milestone rings, stage rings, reticle, frontier pulse, optional bloom) with fps measured
-- [ ] Verification and final report
+- [x] Verification and final report (2026-12-09, on `main` after PR #39; see `docs/cyberpunk-theme.md`)
+- [ ] JC: make Cyberpunk HUD the default theme? Classic is still the default (`src/theme/appearance.js`)
 
 ## Done: AI lessons (PR #33)
 
