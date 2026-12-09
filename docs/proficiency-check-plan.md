@@ -176,6 +176,9 @@ generation and grading requests.
 
 ### Real run: pending
 
+*Superseded later the same day: once a working key was saved, `m-add` and `m-absolute` ran for real;
+see "Real run" further down. The hands-on and QUAL skills below have not been run yet.*
+
 `npx electron scripts/real-check-run.cjs` found the key the app saved, but Anthropic refused it
 (state `key-rejected`, the same check the Guide uses), so no check was generated.
 
@@ -560,3 +563,8 @@ list.
   "duplicate" of another in the same check; the check was still shown, with 9 questions.
 - The maps, lessons, proficiency and the real check store were unchanged (882 files hashed before
   and after).
+
+**Test fix (2026-12-09, cleanup Phase 2).** After the numbers fix, `tests/checks-e2e.mjs` failed at
+the abandon step: its made-up retake prompts had only two real words and almost the same digits, so
+every question counted as a repeat and the retake was flagged. The filler is now spelled in letters;
+48 checks pass again. The app code was not changed.

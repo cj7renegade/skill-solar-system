@@ -23,7 +23,7 @@ Plan: `docs/proficiency-check-plan.md`.
 - [x] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
 - [x] Phase 6: Settings ▸ Proficiency Check, usage and cap
 - [x] Verification: unit tests (373), mocked integration test, Electron run (48 checks), screenshots, data unchanged
-- [ ] Real run on 3 skills: blocked, the saved API key is refused by Anthropic (rerun `npx electron scripts/real-check-run.cjs` after saving a working key)
+- [ ] Real run on 3 skills: 2 done (`m-add`, `m-absolute`, both QUANT math, 2026-12-08, see the plan). Still to run: a hands-on skill and a QUAL skill (`npx electron scripts/real-check-run.cjs hx-elx-soldering-tht hx-ai-python-ml-env`)
 - [ ] JC: decide default models, pass threshold, required passes, question mix
 
 ## In progress: Cyberpunk HUD theme (branch `cyberpunk-theme`, not pushed)

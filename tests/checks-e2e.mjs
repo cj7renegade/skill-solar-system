@@ -27,7 +27,10 @@ const map = {
 // Retakes get new stems (a repeated set is refused): fixtures 2 and 3 are the same keys, reworded.
 const dir = mkdtempSync(path.join(tmpdir(), 'sss-checks-e2e-'));
 const base = JSON.parse(readFileSync(path.join(ROOT, 'tests', 'fixtures', 'check-quant.json'), 'utf8'));
-const variant = n => { const f = structuredClone(base); f.questions.forEach((q, i) => { q.prompt = `Retake ${n}, item ${i + 1}: zz${n}a${i} zz${n}b${i} zz${n}c${i} zz${n}d${i}?`; }); return f; };
+// Filler words are letters only (digits spelled a-j): the near-duplicate check compares numbers as
+// well as words, so digit-heavy filler would make every item in a set look like a repeat.
+const spell = k => String(k).replace(/\d/g, d => 'abcdefghij'[d]);
+const variant = n => { const f = structuredClone(base); f.questions.forEach((q, i) => { const t = s => `zz${s}${spell(n)}x${spell(i)}`; q.prompt = `Retake ${n}, item ${i + 1}: ${t('p')} ${t('q')} ${t('r')} ${t('s')}?`; }); return f; };
 const files = [path.join(ROOT, 'tests', 'fixtures', 'check-quant.json'), ...[2, 3, 4].map(n => { const f = path.join(dir, `check-${n}.json`); writeFileSync(f, JSON.stringify(variant(n))); return f; })];
 const app = await launchApp('sss-checks-', { dir, env: { SSS_GUIDE_FAKE: '1', ANTHROPIC_API_KEY: `sk-ant-api03-${'k'.repeat(40)}`, SSS_CHECK_FIXTURE: process.env.SSS_CHECK_FIXTURE || files.join(path.delimiter) } });
 try {
