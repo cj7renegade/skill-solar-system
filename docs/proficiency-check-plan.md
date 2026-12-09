@@ -519,3 +519,44 @@ The repair and replacement prompts are the generation prompt plus one paragraph 
   }
 }
 ```
+
+## Update 2026-12-09: exact answers and per-question repair (check-v2)
+
+JC reported real checks being discarded whole, with "tolerance must be positive" and "repeats a
+lesson practice item".
+
+- **Exact answers.** Tolerance 0 is valid and means an exact match after the number is read, so
+  "12", "12.0" and "1.2e1" all equal 12. The relative cap stays at 10%.
+- **Local tolerance repairs, before validation.**
+  - A missing, negative or unreadable tolerance becomes exact on a whole-number answer and 0.5%
+    relative on a decimal one.
+  - A relative tolerance over 10% is clamped to 10%.
+  - The prompt and the schema now say to use tolerance 0 for exact whole-number answers, and a
+    small relative tolerance only when rounding is expected.
+- **Per-question repair.**
+  - Any question that fails gets one request of its own to rewrite it, then one to replace it. A
+    failure here means bad fields, repeating lesson practice, a recent check or another question,
+    or an answer key that does not hold. The request lists the other questions so it does not
+    duplicate them.
+  - A question over its type's quota is rewritten as a type that is short, and empty slots are
+    filled the same way.
+  - Only a check with fewer than 8 sound questions is flagged. Repairs are not shown to the
+    learner.
+- **Root cause of the false "repeats".** The near-duplicate test ignored numbers, so "the distance
+  between −4 and 6" matched "the distance between −3 and 8". A repeat now needs both the wording
+  and the numbers to match closely.
+
+**Real run** (`npx electron scripts/real-check-run.cjs m-add m-absolute`, Haiku 5.5 writing,
+Sonnet 5.5 grading). Each skill's reviewed lesson was copied in, so its practice was on the avoid
+list.
+
+| Skill | Generated | Graded | Repairs | Score (scripted) | Tokens in/out | Cost |
+| --- | --- | --- | --- | --- | --- | --- |
+| Addition and subtraction (`m-add`) | 20.6 s | 3.5 s | none | 7/10, as scripted | 4,257 / 5,124 | $0.0077 |
+| Absolute value and distance (`m-absolute`) | 28.3 s | 2.5 s | none | 7/10, as scripted | 4,351 / 7,008 | $0.0092 |
+
+- All 10 numeric keys used tolerance 0 and were verified locally. No key check was sent to a model.
+- An earlier run that day, before the numbers fix, dropped one `m-absolute` question as a
+  "duplicate" of another in the same check; the check was still shown, with 9 questions.
+- The maps, lessons, proficiency and the real check store were unchanged (882 files hashed before
+  and after).

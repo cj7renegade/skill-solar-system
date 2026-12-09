@@ -120,7 +120,7 @@ function createChecks({ dir, guide = null, SDK = null, lessons, now = () => new 
         seconds: { generation: result.seconds }, status: result.status === 'flagged' ? 'flagged' : 'in-progress', verification: result.verification, flags: {} };
       await store.saveAttempt(mapKey, attempt);
       if (attempt.status === 'flagged') return { ok: false, kind: 'flagged', attemptId: attempt.attemptId,
-        message: `The answer key could not be verified for ${result.verification.dropped.length || 'some'} question${result.verification.dropped.length === 1 ? '' : 's'}, so this check was not shown. It is saved as flagged; try again for a fresh check.` };
+        message: `Only ${result.verification.kept} of ${result.questions.length + result.verification.dropped.length} questions passed their checks (8 are needed), so this check was not shown. It is saved as flagged; try again for a fresh check.` };
       return { ok: true, attemptId: attempt.attemptId, questions: cg.publicQuestions(attempt.questions), handsOn: attempt.handsOn, noLesson: attempt.noLesson, seconds: result.seconds };
     } catch (error) {
       return { ok: false, kind: error.kind || 'failed', message: error.message || String(error) };

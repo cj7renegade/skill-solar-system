@@ -6,7 +6,7 @@
 // read, and their hashes are compared before and after. The scripted answers are mostly right, with
 // a few deliberate misses, so every grading path runs. Records go to docs/samples/checks/.
 //
-//   npx electron scripts/real-check-run.cjs
+//   npx electron scripts/real-check-run.cjs [skill ids…]
 const { app, safeStorage, net } = require('electron');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -17,7 +17,9 @@ const { pathToFileURL } = require('node:url');
 const root = path.resolve(__dirname, '..');
 const realData = path.join(process.env.APPDATA, 'skill-solar-system');
 app.setPath('userData', realData);
-const SKILLS = [['MTH QUANT', 'm-trig'], ['hands-on ELX', 'hx-elx-soldering-tht'], ['AIL QUAL', 'hx-ai-python-ml-env']];
+// Skill ids may be given after the script; the default is one MTH QUANT, one hands-on ELX and one AIL QUAL skill.
+const ARGS = process.argv.slice(2).filter(a => /^[a-z0-9][\w:-]*$/i.test(a) && !a.endsWith('.cjs'));
+const SKILLS = ARGS.length ? ARGS.map(id => [id, id]) : [['MTH QUANT', 'm-trig'], ['hands-on ELX', 'hx-elx-soldering-tht'], ['AIL QUAL', 'hx-ai-python-ml-env']];
 
 // Hashes of every file under the given folders (missing folders hash as missing).
 function snapshot(dirs) {
@@ -58,9 +60,9 @@ app.whenReady().then(async () => {
     for (const [label, id] of SKILLS) {
       const node = graph.nodes.find(n => n.id === id);
       const realLesson = await realLessons.get(mapKey, id);
-      if (realLesson.ai) await lessons.store.put(realLesson.ai);            // a copy, in the temporary folder
+      for (const record of [realLesson.ai, realLesson.archive]) if (record) await lessons.store.put(record);   // copies, in the temporary folder
       const handsOn = isHandsOn(node), context = buildLessonContext(graph, node, { index });
-      console.log(`\n${label}: ${node.name} (${id}) · ${context.skill.type} · practice ${context.skill.practice} · hands-on ${handsOn} · lesson ${realLesson.ai ? 'yes' : 'no'}`);
+      console.log(`\n${label}: ${node.name} (${id}) · ${context.skill.type} · practice ${context.skill.practice} · hands-on ${handsOn} · lesson ${realLesson.ai ? 'AI' : realLesson.archive ? 'reviewed' : 'none'}`);
       const t0 = Date.now(), stages = [];
       const started = await checks.start(`real-${id}`, mapKey, id, context, { handsOn }, p => { if (stages.at(-1) !== p.stage) stages.push(p.stage); });
       const genSeconds = (Date.now() - t0) / 1000;
@@ -93,14 +95,14 @@ app.whenReady().then(async () => {
       const disagreements = record.perQuestionResult.filter(r => r.correct !== expected[r.id]).map(r => ({ id: r.id, expected: expected[r.id], graded: r.correct, note: r.note || null, feedback: r.feedback || null }));
       const v = record.verification;
       console.log(`  generated in ${genSeconds.toFixed(1)} s (${stages.join(' → ')}); graded in ${gradeSeconds.toFixed(1)} s`);
-      console.log(`  numeric keys: ${v.numeric} (${v.local} checked locally, ${v.model} by re-solve); mismatches ${v.mismatches.length} [${v.mismatches.join(', ')}], repaired [${v.repaired.join(', ')}], replaced [${v.replaced.join(', ')}], dropped [${v.dropped.join(', ')}]`);
+      console.log(`  numeric keys: ${v.numeric} (${v.local} checked locally, ${v.model} by re-solve); key mismatches [${v.mismatches.join(', ')}]; failed first pass ${JSON.stringify(v.failed)}; local repairs ${JSON.stringify(v.localRepairs)}; repaired [${v.repaired.join(', ')}], replaced [${v.replaced.join(', ')}], dropped [${v.dropped.join(', ')}], kept ${v.kept}`);
       console.log(`  score ${graded.result.score}/${graded.result.outOf} · ${graded.result.passed ? 'pass' : 'not a pass'} · expected ${Object.values(expected).filter(Boolean).length}/${attempt.questions.length} · grader disagreed on ${disagreements.length}`);
       console.log(`  tokens: generation ${record.usageSteps.generation.in}/${record.usageSteps.generation.out}, key check ${record.usageSteps.keyCheck.in}/${record.usageSteps.keyCheck.out}, grading ${record.usageSteps.grading.in}/${record.usageSteps.grading.out} · cost $${record.cost.toFixed(4)} (${JSON.stringify(record.costSteps)})`);
-      fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify({ label, skill: { id, name: node.name, course: node.courseCode, type: context.skill.type, practice: context.skill.practice, handsOn }, lessonUsed: !!realLesson.ai,
+      fs.writeFileSync(path.join(outDir, `${id}.json`), JSON.stringify({ label, skill: { id, name: node.name, course: node.courseCode, type: context.skill.type, practice: context.skill.practice, handsOn }, lessonUsed: realLesson.ai ? 'ai' : realLesson.archive ? 'reviewed' : null,
         generationSeconds: genSeconds, gradingSeconds: gradeSeconds, stages, expected, disagreements, attempt: record }, null, 2) + '\n');
-      summary.skills.push({ label, id, name: node.name, type: context.skill.type, handsOn, lessonUsed: !!realLesson.ai, generationSeconds: genSeconds, gradingSeconds: gradeSeconds, stages,
+      summary.skills.push({ label, id, name: node.name, type: context.skill.type, handsOn, lessonUsed: realLesson.ai ? 'ai' : realLesson.archive ? 'reviewed' : null, generationSeconds: genSeconds, gradingSeconds: gradeSeconds, stages,
         mix: Object.fromEntries(['mcq', 'numeric', 'short'].map(t => [t, record.questions.filter(q => q.type === t).length])), safetyOrProcedure: record.questions.filter(q => q.focus !== 'concept').length,
-        verification: { numeric: v.numeric, local: v.local, model: v.model, mismatches: v.mismatches, repaired: v.repaired, replaced: v.replaced, dropped: v.dropped },
+        verification: { numeric: v.numeric, local: v.local, model: v.model, mismatches: v.mismatches, failed: v.failed, localRepairs: v.localRepairs, repaired: v.repaired, replaced: v.replaced, dropped: v.dropped, kept: v.kept },
         score: `${graded.result.score}/${graded.result.outOf}`, passed: graded.result.passed, graderDisagreements: disagreements, tokens: record.usageSteps, cost: record.cost, costSteps: record.costSteps, byStepModel: record.byStepModel });
     }
     const after = snapshot(watched);

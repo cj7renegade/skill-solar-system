@@ -10,7 +10,7 @@ const { structured, retryable, LessonError } = require('./lesson-gen.cjs');
 const { tryEvaluate, within, convert } = require('./check-math.cjs');
 const CONFIG = require('./check-config.json');
 
-const PROMPT_VERSION = 'check-v1';
+const PROMPT_VERSION = 'check-v2';
 const MODELS = ['claude-haiku-5-5', 'claude-sonnet-5-5', 'claude-opus-5-5'];
 const FUNCTIONS = 'sin cos tan asin acos atan (radians); sind cosd tand asind acosd atand atan2d (degrees); atan2 sqrt cbrt ln log10 log2 exp abs pow min max hypot';
 
@@ -34,7 +34,7 @@ How to write:
 
 Question types (set every field that does not belong to the type to null):
 - mcq: exactly 4 choices, plausible distractors drawn from common mistakes, no "all/none of the above", the correct position varied across questions. correctIndex is 0 to 3. explanation says why the answer is right and the main distractor wrong.
-- numeric: answer is a plain number in unit (unit is "" for a pure number). tolerance is relative (percent, usually 1 to 2 for computed values) or absolute (for counts or values the learner rounds); never wider than needed. solution gives short worked steps with units. checkExpression is one arithmetic expression, using only numbers stated in the prompt (and pi or e), that evaluates to answer in unit. Allowed: + - * / ^ ( ) and the functions ${FUNCTIONS}. Set checkExpression to null only when the answer cannot be computed by plain arithmetic from the stated values.
+- numeric: answer is a plain number in unit (unit is "" for a pure number). Use tolerance 0 for exact whole-number answers ({"mode":"absolute","value":0}, an exact match); use a small relative tolerance (percent, usually 0.5 to 2, never over 10) only when rounding is expected. An absolute tolerance above 0 is for values the learner rounds to a stated place. solution gives short worked steps with units. checkExpression is one arithmetic expression, using only numbers stated in the prompt (and pi or e), that evaluates to answer in unit. Allowed: + - * / ^ ( ) and the functions ${FUNCTIONS}. Set checkExpression to null only when the answer cannot be computed by plain arithmetic from the stated values.
 - short: answerable in 1 to 3 sentences. modelAnswer is a complete correct answer. rubric lists 2 to 4 key points and required says how many must be present to count as correct. explanation teaches the point.
 
 Hands-on skills (handsOn true): the check covers knowledge only. Never ask the learner to perform, build, measure or demonstrate anything. At least the number of questions given in handsOnSafetyQuestions have focus "safety" (hazards, protective measures, stop conditions) or "procedure" (correct order, correct technique, checks before and after). Elsewhere focus is "concept".
@@ -50,7 +50,8 @@ const QUESTION = {
     id: str, type: { type: 'string', enum: ['mcq', 'numeric', 'short'] }, focus: { type: 'string', enum: ['concept', 'safety', 'procedure'] }, prompt: str, objective: str,
     choices: { type: ['array', 'null'], items: str }, correctIndex: { type: ['integer', 'null'] }, explanation: nstr,
     answer: { type: ['number', 'null'] }, unit: nstr,
-    tolerance: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['mode', 'value'], properties: { mode: { type: 'string', enum: ['absolute', 'relative'] }, value: { type: 'number' } } }] },
+    tolerance: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['mode', 'value'], description: 'Use {"mode":"absolute","value":0} for exact whole-number answers (exact match). Use a small relative tolerance (percent, at most 10) only when rounding is expected.',
+      properties: { mode: { type: 'string', enum: ['absolute', 'relative'] }, value: { type: 'number', description: '0 means exact. Relative values are percent, at most 10.' } } }] },
     solution: nstr, checkExpression: nstr, modelAnswer: nstr,
     rubric: { anyOf: [{ type: 'null' }, { type: 'object', additionalProperties: false, required: ['points', 'required'], properties: { points: { type: 'array', items: str }, required: { type: 'integer' } } }] }
   }
@@ -63,10 +64,10 @@ const SOLVE_PROMPT = `You solve short technical problems independently and caref
 const SOLVE_SCHEMA = { type: 'object', additionalProperties: false, required: ['answers'], properties: { answers: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['id', 'value', 'unit'], properties: { id: str, value: { type: ['number', 'null'] }, unit: nstr } } } } };
 const REPAIR_PROMPT = `${SYSTEM_PROMPT}
 
-You are now fixing one numeric question whose answer key failed an independent check. Write a corrected version: the same objective, type and difficulty, solvable from its statement, with a correct answer, tolerance, solution and checkExpression. Keep its id. Return it as {"question": ...}.`;
+You are now fixing one question of a check that failed a check of its own: the problems are listed with it. Write a corrected version: the same objective and difficulty, solvable from its statement, with a correct key, and different from every question in other_questions and from the avoid and doNotRepeat lists. Keep its id, and keep its type unless want says otherwise. Return it as {"question": ...}.`;
 const REPLACE_PROMPT = `${SYSTEM_PROMPT}
 
-You are now writing one replacement question for a check whose numeric question had to be dropped. Write a new numeric question (or an mcq if the objective has no sound numeric form) testing the same objective, different in situation and numbers from the dropped one and from every question listed. Keep the given id. Return it as {"question": ...}.`;
+You are now writing one replacement question for a check whose question had to be dropped. Write a new question testing the given objective, of the type and focus in want when given, different in situation and numbers from the dropped one, from every question in other_questions, and from the avoid and doNotRepeat lists. Keep the given id. Return it as {"question": ...}.`;
 
 // --- Context ------------------------------------------------------------------------------------
 // The context of one check, from the lesson context the page built from the map, the skill's
@@ -106,13 +107,20 @@ const inputHash = context => sha256(JSON.stringify({ ...context, learner: undefi
 
 // --- Validation ---------------------------------------------------------------------------------
 const text = v => typeof v === 'string' && v.trim().length > 0;
-const words = s => new Set(String(s).toLowerCase().replace(/\$[^$]*\$/g, ' ').match(/[a-z0-9.]{3,}/g) || []);
-// Near-duplicates: most of the words of the shorter text appear in the other.
+// Words of 3+ letters, and every number (with its sign), from a prompt; LaTeX counts as text.
+const words = s => new Set(String(s).toLowerCase().replace(/[$\\{}]/g, ' ').match(/[a-z]{3,}/g) || []);
+const numbers = s => new Set((String(s).replace(/[−]/g, '-').match(/-?\d+(?:[.,]\d+)?/g) || []).map(n => n.replace(',', '.')));
+const overlap = (x, y) => { let shared = 0; for (const w of x) if (y.has(w)) shared++; return shared / Math.min(x.size, y.size); };
+// Near-duplicates: most of the words of the shorter prompt appear in the other AND the numbers are
+// mostly the same. Same wording with new numbers is a new question (math skills share their wording).
+// Short prompts (under 4 words) count only when they also share at least two numbers.
 function similar(a, b) {
-  const x = words(a), y = words(b);
-  if (x.size < 4 || y.size < 4) return false;
-  let shared = 0; for (const w of x) if (y.has(w)) shared++;
-  return shared / Math.min(x.size, y.size) >= 0.8;
+  const x = words(a), y = words(b), nx = numbers(a), ny = numbers(b);
+  const enoughWords = Math.min(x.size, y.size) >= 4 || (Math.min(x.size, y.size) >= 2 && Math.min(nx.size, ny.size) >= 2);
+  if (!enoughWords || overlap(x, y) < 0.8) return false;
+  if (!nx.size && !ny.size) return true;
+  if (!nx.size || !ny.size) return false;
+  return overlap(nx, ny) >= 0.6;
 }
 const NEEDS_PICTURE = /\b(see|shown in|refer to|in) (the )?(figure|diagram|image|picture|photo|graph|schematic) (below|above|shown)|\b(the )?(figure|diagram|image|picture) (below|above)\b/i;
 
@@ -130,7 +138,7 @@ function validateQuestion(q) {
     if (!Number.isFinite(q.answer)) p.push(`${id}: a numeric question needs a numeric answer.`);
     if (typeof q.unit !== 'string' && q.unit !== null) p.push(`${id}: unit must be text.`);
     const t = q.tolerance;
-    if (!t || !['absolute', 'relative'].includes(t.mode) || !(t.value > 0) || (t.mode === 'relative' && t.value > 10)) p.push(`${id}: tolerance must be positive (relative at most 10%).`);
+    if (!t || !['absolute', 'relative'].includes(t.mode) || !(t.value >= 0) || (t.mode === 'relative' && t.value > 10)) p.push(`${id}: tolerance must be 0 (exact) or more, relative at most 10%.`);
     if (!text(q.solution)) p.push(`${id}: a numeric question needs a worked solution.`);
   } else if (q.type === 'short') {
     if (!text(q.modelAnswer)) p.push(`${id}: a short question needs a model answer.`);
@@ -164,6 +172,30 @@ function validateCheck(check, context) {
     if (context.avoid.some(a => similar(q.prompt, a))) out.push(`${q.id} repeats a lesson practice item.`);
     if (context.doNotRepeat.some(a => similar(q.prompt, a))) out.push(`${q.id} repeats a recent check question.`);
   }
+  return out;
+}
+
+// Local repairs made before a question is judged, so a fixable slip never costs a request: a
+// numeric unit of null becomes "", and a missing, negative or unreadable tolerance becomes exact (0)
+// for a whole-number answer or 0.5 % relative for a decimal one; a relative tolerance over 10 % is
+// clamped to 10 %. Returns { question, repairs }.
+function normalizeQuestion(q) {
+  if (!q || typeof q !== 'object' || q.type !== 'numeric') return { question: q, repairs: [] };
+  const out = { ...q, unit: q.unit ?? '' }, repairs = [], t = q.tolerance;
+  if (!t || !['absolute', 'relative'].includes(t.mode) || !Number.isFinite(t.value) || t.value < 0) {
+    out.tolerance = Number.isInteger(q.answer) ? { mode: 'absolute', value: 0 } : { mode: 'relative', value: 0.5 };
+    repairs.push(`${q.id}: tolerance set to ${out.tolerance.value === 0 ? 'exact' : '0.5% relative'}`);
+  } else if (t.mode === 'relative' && t.value > 10) { out.tolerance = { mode: 'relative', value: 10 }; repairs.push(`${q.id}: relative tolerance clamped to 10%`); }
+  return { question: out, repairs };
+}
+// Everything wrong with one question in its check: its own fields, a picture, and repeating the
+// lesson's practice, a recent check or another question of this check.
+function questionProblems(q, context, others = []) {
+  const out = validateQuestion(q);
+  if (out.length) return out;
+  if (context.avoid.some(a => similar(q.prompt, a))) out.push(`${q.id} repeats a lesson practice item.`);
+  if (context.doNotRepeat.some(a => similar(q.prompt, a))) out.push(`${q.id} repeats a recent check question.`);
+  if (others.some(o => o.prompt === q.prompt || similar(q.prompt, o.prompt))) out.push(`${q.id} repeats another question in this check.`);
   return out;
 }
 
@@ -222,19 +254,43 @@ async function generateCheck({ client, SDK, genModel = CONFIG.genModel, gradeMod
     }
   }
   const started = Date.now(), userContext = `<check_context>\n${JSON.stringify(context, null, 2)}\n</check_context>`;
+  const need = total(context), MIN_KEPT = Math.min(need, 8);
   onProgress({ stage: 'writing' });
+  // The one generation request. Only an unreadable answer is retried whole; any single question
+  // that fails is repaired on its own below.
   const gen = await attempt(async () => {
     const r = await structured({ client, model: genModel, system: SYSTEM_PROMPT, schema: CHECK_SCHEMA, signal, maxTokens: 16000, user: `Write the Proficiency Check for this skill.\n\n${userContext}` });
     count(r.usage, r.model, 'generation');
-    const problems = validateCheck(r.value, context);
-    if (problems.length) throw new LessonError('invalid', `The check did not pass its checks: ${problems.slice(0, 3).join(' ')}`);
+    if (!Array.isArray(r.value?.questions) || !r.value.questions.length) throw new LessonError('invalid', 'The check had no questions.');
     return r;
   });
-  let questions = gen.value.questions.map(q => ({ ...q, unit: q.type === 'numeric' ? (q.unit || '') : q.unit }));
+  const log = [], localRepairs = [];
+  const norm = q => { const n = normalizeQuestion(q); localRepairs.push(...n.repairs); return n.question; };
+  // Ids q1..qN in order; extra questions beyond the set size are left out.
+  let questions = gen.value.questions.slice(0, need).map((q, i) => norm({ ...q, id: `q${i + 1}` }));
+  const pending = new Map();   // id -> { problems, want: { type?, focus? }, original }
+  const mark = (q, problems, want = {}) => { if (!pending.has(q.id)) pending.set(q.id, { problems, want, original: q }); };
+  questions.forEach((q, i) => { const p = questionProblems(q, context, questions.slice(0, i)); if (p.length) mark(q, p); });
+  // Slots the model left empty are written as replacements.
+  for (let i = questions.length; i < need; i++) { const q = { id: `q${i + 1}`, type: null, prompt: '', objective: context.lesson?.objectives?.[i % Math.max(1, context.lesson.objectives.length)] || context.skill.name }; questions.push(q); mark(q, ['missing'], {}); }
+  // The mix: questions over a type's quota are rewritten as a type that is short.
+  const good = () => questions.filter(q => !pending.has(q.id));
+  const quota = context.skill.type === 'QUANT' ? { ...context.questionMix } : { short: context.questionMix.short, numeric: context.questionMix.numeric, mcq: context.questionMix.mcq + context.questionMix.numeric };
+  const countOf = (list, t) => list.filter(q => q.type === t).length;
+  const short = () => ['short', 'numeric', 'mcq'].filter(t => countOf(good(), t) < (context.skill.type === 'QUANT' || t !== 'mcq' ? quota[t] : quota.mcq - countOf(good(), 'numeric')));
+  for (const t of ['mcq', 'numeric', 'short']) {
+    const limit = context.skill.type === 'QUANT' || t === 'short' ? quota[t] : t === 'numeric' ? quota.numeric : quota.mcq - countOf(good(), 'numeric');
+    for (const q of good().filter(x => x.type === t).slice(limit)) mark(q, [`more ${t} questions than the mix allows`], { type: short().find(x => x !== t) || 'mcq' });
+  }
+  for (const [, p] of pending) if (p.problems[0] === 'missing') p.want = { type: short()[0] || 'mcq' };
+  // Hands-on: enough safety or procedure questions, by rewriting the last concept questions.
+  if (context.handsOn) {
+    const lacking = context.handsOnSafetyQuestions - good().filter(q => q.focus === 'safety' || q.focus === 'procedure').length;
+    for (const q of good().filter(q => q.focus === 'concept').reverse().slice(0, Math.max(0, lacking))) mark(q, ['a hands-on check needs more safety or procedure questions'], { type: q.type, focus: 'safety' });
+  }
 
-  // Every numeric key: local arithmetic first, then one batched independent re-solve for the rest.
+  // Every numeric key still standing: local arithmetic first, then one batched independent re-solve.
   onProgress({ stage: 'checking' });
-  const log = [];
   async function solveRemotely(list) {
     if (!list.length) return new Map();
     const r = await attempt(async () => structured({ client, model: gradeModel, system: SOLVE_PROMPT, schema: SOLVE_SCHEMA, signal, maxTokens: 8000,
@@ -249,34 +305,41 @@ async function generateCheck({ client, SDK, genModel = CONFIG.genModel, gradeMod
     for (const q of remote) results.set(q.id, { ok: agreesWith(q, solved.get(q.id)), how: 'model', independent: solved.get(q.id) ?? null });
     return results;
   }
-  const numeric = () => questions.filter(q => q.type === 'numeric');
-  const results = await verify(numeric());
-  for (const q of numeric()) log.push({ id: q.id, step: 'first', ...results.get(q.id) });
-  const others = id => questions.filter(q => q.id !== id).map(q => q.prompt);
-  const valid = q => !validateQuestion(q).length && !context.avoid.some(a => similar(q.prompt, a)) && !context.doNotRepeat.some(a => similar(q.prompt, a));
-  for (const bad of numeric().filter(q => !results.get(q.id).ok)) {
+  const firstNumeric = good().filter(q => q.type === 'numeric');
+  const firstCheck = await verify(firstNumeric);
+  for (const q of firstNumeric) { const c = firstCheck.get(q.id); log.push({ id: q.id, step: 'first', ...c }); if (!c.ok) mark(q, [`${q.id}: the answer key did not hold under an independent check`], {}); }
+  const problemLog = [...pending].map(([id, p]) => ({ id, problems: p.problems, prompt: p.original.prompt || null }));
+
+  // Each failed question alone: rewritten once, then replaced once, then dropped.
+  for (const [id, p] of pending) {
     let fixed = null;
-    for (const [stage, prompt] of [['repairing', REPAIR_PROMPT], ['replacing', REPLACE_PROMPT]]) {
-      onProgress({ stage, question: bad.id });
+    const steps = p.original.type ? [['repairing', REPAIR_PROMPT], ['replacing', REPLACE_PROMPT]] : [['replacing', REPLACE_PROMPT]];
+    for (const [stage, prompt] of steps) {
+      onProgress({ stage, question: id });
+      const others = questions.filter(q => q.id !== id && q.prompt);
+      const shown = stage === 'repairing' ? p.original : { id, objective: p.original.objective, droppedPrompt: p.original.prompt || null };
       const r = await attempt(async () => structured({ client, model: genModel, system: prompt, schema: ONE_SCHEMA, signal, maxTokens: 6000,
-        user: `${userContext}\n\n<question id="${bad.id}">\n${JSON.stringify(stage === 'repairing' ? bad : { id: bad.id, objective: bad.objective, droppedPrompt: bad.prompt }, null, 2)}\n</question>\n\n<independent_check>\n${JSON.stringify(results.get(bad.id))}\n</independent_check>\n\n<other_questions>\n${JSON.stringify(others(bad.id))}\n</other_questions>` }));
+        user: `${userContext}\n\n<question id="${id}">\n${JSON.stringify(shown, null, 2)}\n</question>\n\n<problems>\n${JSON.stringify(p.problems)}\n</problems>\n\n<want>\n${JSON.stringify(p.want)}\n</want>\n\n<other_questions>\n${JSON.stringify(others.map(q => q.prompt))}\n</other_questions>` }));
       count(r.usage, r.model, 'keyCheck');
-      const candidate = { ...r.value.question, id: bad.id, unit: r.value.question.type === 'numeric' ? (r.value.question.unit || '') : r.value.question.unit };
-      if (!valid(candidate) || !(context.skill.type === 'QUANT' ? ['numeric'] : ['numeric', 'mcq']).includes(candidate.type)) { log.push({ id: bad.id, step: stage, ok: false, how: 'invalid' }); continue; }
-      const check = candidate.type === 'numeric' ? (await verify([candidate])).get(bad.id) : { ok: true, how: 'mcq replacement' };
-      log.push({ id: bad.id, step: stage, ...check });
+      const candidate = norm({ ...r.value.question, id });
+      const problems = questionProblems(candidate, context, others);
+      if (p.want.type && candidate.type !== p.want.type) problems.push(`${id}: expected a ${p.want.type} question`);
+      if (p.want.focus && candidate.focus === 'concept') problems.push(`${id}: expected a safety or procedure question`);
+      if (problems.length) { log.push({ id, step: stage, ok: false, how: 'invalid', problems, prompt: candidate.prompt }); continue; }
+      const check = candidate.type === 'numeric' ? (await verify([candidate])).get(id) : { ok: true, how: candidate.type };
+      log.push({ id, step: stage, ...check });
       if (check.ok) { fixed = candidate; break; }
     }
-    questions = fixed ? questions.map(q => q.id === bad.id ? fixed : q) : questions.filter(q => q.id !== bad.id);
+    questions = fixed ? questions.map(q => q.id === id ? fixed : q) : questions.filter(q => q.id !== id);
   }
-  const dropped = log.filter(l => l.step === 'first' && !l.ok).map(l => l.id).filter(id => !questions.some(q => q.id === id));
-  // A QUAL replacement may turn a numeric question into an mcq; the mix stays within its rule.
-  const status = dropped.length || mixProblems(questions, context).length ? 'flagged' : 'ready';
-  const verification = { checkedAt: new Date().toISOString(), numeric: numeric().length, local: log.filter(l => l.step === 'first' && l.how === 'local').length,
+  const dropped = [...pending.keys()].filter(id => !questions.some(q => q.id === id));
+  // Only a check left with fewer than 8 sound questions is flagged; it is saved but never shown.
+  const status = questions.length >= MIN_KEPT ? 'ready' : 'flagged';
+  const verification = { checkedAt: new Date().toISOString(), numeric: firstNumeric.length, local: log.filter(l => l.step === 'first' && l.how === 'local').length,
     model: log.filter(l => l.step === 'first' && l.how === 'model').length, mismatches: log.filter(l => l.step === 'first' && !l.ok).map(l => l.id),
-    repaired: log.filter(l => l.step === 'repairing' && l.ok).map(l => l.id), replaced: log.filter(l => l.step === 'replacing' && l.ok).map(l => l.id), dropped, log };
+    failed: problemLog, localRepairs, repaired: log.filter(l => l.step === 'repairing' && l.ok).map(l => l.id), replaced: log.filter(l => l.step === 'replacing' && l.ok).map(l => l.id), dropped, kept: questions.length, log };
   return { questions, status, verification, usage, genModel: gen.model, gradeModel, promptVersion: PROMPT_VERSION, inputHash: inputHash(context), seconds: Math.round((Date.now() - started) / 100) / 10 };
 }
 
-module.exports = { generateCheck, buildCheckContext, validateCheck, validateQuestion, publicQuestions, publicQuestion, localCheck, agreesWith, similar, inputHash, mixFor,
+module.exports = { generateCheck, buildCheckContext, validateCheck, validateQuestion, normalizeQuestion, questionProblems, publicQuestions, publicQuestion, localCheck, agreesWith, similar, inputHash, mixFor,
   SYSTEM_PROMPT, SOLVE_PROMPT, CHECK_SCHEMA, ONE_SCHEMA, SOLVE_SCHEMA, QUESTION, PROMPT_VERSION, MODELS, PUBLIC_FIELDS };

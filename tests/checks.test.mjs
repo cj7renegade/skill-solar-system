@@ -70,10 +70,10 @@ test('a key mismatch is repaired before the check is shown; one that cannot be v
   const stored = (await checks.store.getAttempts('fam', 'ohm'))[0];
   assert.deepEqual(stored.verification.repaired, ['q4']); assert.equal(stored.questions[3].answer, 3);
 
-  const bad = fixture(); bad.questions[5].answer = 5.5;
-  const again = setup([json(bad), json({ question: bad.questions[5] }), json({ question: { ...bad.questions[5], prompt: 'A 220 Ω resistor carries 50 mA of current. What power does it dissipate?' } })]);
+  const bad = fixture(); for (const i of [3, 5, 6]) bad.questions[i].answer *= 10;   // three keys that never hold
+  const again = setup([json(bad), ...[3, 3, 5, 5, 6, 6].map(i => json({ question: { ...bad.questions[i], prompt: `${bad.questions[i].prompt} (try ${Math.random()})` } }))]);
   const f = await again.checks.start('j', 'fam', 'ohm', lessonContext(), {});
-  assert.equal(f.ok, false); assert.equal(f.kind, 'flagged'); assert.equal(f.questions, undefined, 'no questions are sent'); assert.match(f.message, /could not be verified/);
+  assert.equal(f.ok, false); assert.equal(f.kind, 'flagged'); assert.equal(f.questions, undefined, 'no questions are sent'); assert.match(f.message, /Only 7 of 10 questions passed their checks \(8 are needed\)/);
   assert.equal((await again.checks.store.getAttempts('fam', 'ohm'))[0].status, 'flagged');
 });
 
@@ -101,10 +101,14 @@ test('flag a wrong key: left out of the adjusted score, original kept; abandon k
 });
 
 test('recent stems are sent so a retake is not a memory test, and a repeated set is refused; the cap and offline block generation', async () => {
-  const { checks, client } = setup([json(fixture()), json(fixture()), json(fixture())]);
+  // A retake that repeats every question: each is rewritten, then replaced, and still repeats, so
+  // the check ends flagged and is not shown.
+  const { checks, client } = setup([json(fixture()), json(fixture()), ...fixture().questions.flatMap(q => [json({ question: q }), json({ question: q })])]);
   await checks.start('j1', 'fam', 'ohm', lessonContext(), {});
   const repeat = await checks.start('j2', 'fam', 'ohm', lessonContext(), {});
-  assert.equal(repeat.ok, false); assert.match(repeat.message, /repeats a recent check question/);
+  assert.equal(repeat.ok, false); assert.equal(repeat.kind, 'flagged');
+  const flagged = (await checks.store.getAttempts('fam', 'ohm')).at(-1);
+  assert.equal(flagged.status, 'flagged'); assert.match(JSON.stringify(flagged.verification.failed), /repeats a recent check question/);
   assert.match(client.requests.at(-1).params.messages[0].content, /"doNotRepeat": \[\s*"A resistor obeys Ohm's law/);
   const capped = setup([], { cap: 1 }); await capped.ready;
   await capped.lessons.addUsage({ cost: 1 });

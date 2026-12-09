@@ -64,8 +64,8 @@ export function createCheckUI({ bridge, el, dialog, title, body, getGraph, getLe
       el('button', { id: 'check-cancel', text: 'Cancel', onclick: () => bridge.cancel(jobId) }),
       say('edge-note', `${gen} writes 10 new questions from this skill${handsOn ? ' (knowledge only: it is hands-on)' : ''}, then every numeric answer key is checked before you see anything. Nothing is shown until the whole check is ready.`)));
     progress.set(jobId, p => {
-      stage.textContent = p.stage === 'checking' ? 'Checking every numeric answer key…' : p.stage === 'repairing' ? `Rewriting question ${p.question}, whose answer key did not hold…`
-        : p.stage === 'replacing' ? `Replacing question ${p.question}…` : p.stage === 'retrying' ? 'Something went wrong; trying once more…' : 'Writing the questions…';
+      // Repairs stay out of sight: the learner sees them only if the check ends up flagged.
+      stage.textContent = p.stage === 'checking' || p.stage === 'repairing' || p.stage === 'replacing' ? 'Checking the questions and answer keys…' : p.stage === 'retrying' ? 'Something went wrong; trying once more…' : 'Writing the questions…';
     });
     let result;
     try { result = await bridge.start(jobId, lessonKey(graph), id, context, { handsOn }); }
@@ -202,7 +202,7 @@ export function createCheckUI({ bridge, el, dialog, title, body, getGraph, getLe
     try { attempts = await bridge.get(lessonKey(getGraph()), id); } catch (error) { body.replaceChildren(say('lesson-flag', clean(error.message))); return; }
     if (openId !== id) return;
     const label = a => a.status === 'graded' ? `${a.excluded ? `${a.adjusted}/${a.adjustedOutOf} (adjusted)` : `${a.score}/${a.outOf}`} · ${a.passed ? 'pass' : 'not a pass'}`
-      : a.status === 'abandoned' ? 'Abandoned · no score' : a.status === 'flagged' ? 'Not shown: the answer key could not be verified' : 'Open';
+      : a.status === 'abandoned' ? 'Abandoned · no score' : a.status === 'flagged' ? 'Not shown: too few questions passed their checks' : 'Open';
     const state = getCheckState(node);
     body.replaceChildren(el('div', { class: 'check-history', id: 'check-history' },
       state ? say('edge-note', `Status: ${state}.`) : null,

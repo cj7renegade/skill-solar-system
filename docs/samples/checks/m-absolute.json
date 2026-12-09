@@ -1,0 +1,482 @@
+{
+  "label": "m-absolute",
+  "skill": {
+    "id": "m-absolute",
+    "name": "Absolute value and distance",
+    "course": "MTH",
+    "type": "QUANT",
+    "practice": "written",
+    "handsOn": false
+  },
+  "lessonUsed": "reviewed",
+  "generationSeconds": 28.284,
+  "gradingSeconds": 2.524,
+  "stages": [
+    "writing",
+    "checking"
+  ],
+  "expected": {
+    "q1": true,
+    "q4": false,
+    "q7": true,
+    "q2": true,
+    "q3": true,
+    "q5": true,
+    "q6": true,
+    "q8": false,
+    "q9": true,
+    "q10": false
+  },
+  "disagreements": [],
+  "attempt": {
+    "attemptId": "chk_mxfmzgi3_0406561f6d",
+    "nodeId": "m-absolute",
+    "mapKey": "humanoid-helix-v1",
+    "createdAt": "2026-12-09T04:37:05.739Z",
+    "submittedAt": "2026-12-09T04:37:08.262Z",
+    "promptVersion": "check-v2",
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "inputHash": "0239596d1b2aa3c0b4c4d2fe05fe756f5c7ed1b9ce45c06a1178e080c4f07c4f",
+    "handsOn": false,
+    "noLesson": false,
+    "questions": [
+      {
+        "id": "q1",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "Which of these numbers has the greatest magnitude, meaning the greatest distance from zero?",
+        "objective": "Interpret magnitude independently of sign",
+        "choices": [
+          "+8",
+          "-9",
+          "+6",
+          "-7"
+        ],
+        "correctIndex": 1,
+        "explanation": "-9 lies 9 units from zero, so its magnitude is 9, which is greater than the magnitudes 8, 6 and 7. The main distractor +8 is the largest positive value, but a positive sign does not make its distance from zero larger than that of -9.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q2",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "Evaluate |-13 + 4|.",
+        "objective": "Interpret magnitude independently of sign",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 9,
+        "unit": "",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "-13 + 4 = -9. The magnitude of -9 is 9.",
+        "checkExpression": "abs(-13+4)",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q3",
+        "type": "numeric",
+        "focus": "procedure",
+        "prompt": "Two marker pins on a straight rail sit at positions -12 m and 17 m along the rail. What is the distance between the two pins?",
+        "objective": "Measure the distance between numbers on a number line",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 29,
+        "unit": "m",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Distance = |17 - (-12)| = |17 + 12| = |29| = 29 m.",
+        "checkExpression": "abs(17-(-12))",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q4",
+        "type": "mcq",
+        "focus": "procedure",
+        "prompt": "Point P is at 2.5 m and point Q is at -6 m on a straight line. What is the distance between P and Q?",
+        "objective": "Measure the distance between numbers on a number line",
+        "choices": [
+          "3.5 m",
+          "-8.5 m",
+          "8.5 m",
+          "-3.5 m"
+        ],
+        "correctIndex": 2,
+        "explanation": "The distance is |2.5 - (-6)| = |8.5| = 8.5 m. The main distractor 3.5 m comes from ignoring the sign of -6 and computing 6 - 2.5. A distance can never be negative, so -8.5 m is wrong.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q5",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A number x satisfies |x| = 6 and x is negative. What is x?",
+        "objective": "Interpret magnitude independently of sign",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": -6,
+        "unit": "",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Two numbers have magnitude 6, namely 6 and -6. Because x is negative, x = -6.",
+        "checkExpression": "-6",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q6",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "Evaluate |-3.8| + |2.1| + |-0.6|.",
+        "objective": "Interpret magnitude independently of sign",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 6.5,
+        "unit": "",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "|-3.8| = 3.8, |2.1| = 2.1, |-0.6| = 0.6. Sum = 3.8 + 2.1 + 0.6 = 6.5.",
+        "checkExpression": "abs(-3.8)+abs(2.1)+abs(-0.6)",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q7",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "Which statement about the absolute value |a| is true for every real number a?",
+        "objective": "Interpret magnitude independently of sign",
+        "choices": [
+          "|a| is never negative",
+          "|a| is always positive",
+          "|a| is always equal to a",
+          "|a| is always equal to -a"
+        ],
+        "correctIndex": 0,
+        "explanation": "The absolute value is a distance, so it is zero or positive, never negative. The main distractor 'always positive' fails at a = 0, because |0| = 0, not a positive number.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q8",
+        "type": "numeric",
+        "focus": "procedure",
+        "prompt": "Find every integer n that satisfies |n - 3| = 5, then add all of those integers together.",
+        "objective": "Measure the distance between numbers on a number line",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 6,
+        "unit": "",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "|n - 3| = 5 means n is 5 units from 3 on the number line. So n - 3 = 5 gives n = 8, and n - 3 = -5 gives n = -2. The sum is 8 + (-2) = 6.",
+        "checkExpression": "2*3",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q9",
+        "type": "short",
+        "focus": "procedure",
+        "prompt": "Explain how you find the distance between the points -7.4 mm and 1.9 mm on a number line, then state the distance with its unit.",
+        "objective": "Measure the distance between numbers on a number line",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "The points lie on opposite sides of zero, so the distance is the sum of their magnitudes, or equivalently the difference 1.9 - (-7.4). Subtracting the signed values as if they were on the same side gives the wrong result.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Because -7.4 and 1.9 are on opposite sides of zero, the distance is the sum of their magnitudes: 7.4 + 1.9 = 9.3 mm, which equals 1.9 - (-7.4).",
+        "rubric": {
+          "points": [
+            "Notes that -7.4 and 1.9 lie on opposite sides of zero",
+            "Adds the magnitudes 7.4 and 1.9, or computes 1.9 - (-7.4)",
+            "States the distance as 9.3 mm"
+          ],
+          "required": 2
+        }
+      },
+      {
+        "id": "q10",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "Explain why the distance between -9 and -2 is 7 and not 11, in one to three sentences.",
+        "objective": "Measure the distance between numbers on a number line",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Both numbers are on the same side of zero, so the distance is the difference of their magnitudes, 9 - 2 = 7. Adding the magnitudes, 9 + 2 = 11, is the method for points on opposite sides of zero.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Both -9 and -2 are negative, so they lie on the same side of zero and the gap between them is the difference of their magnitudes: 9 - 2 = 7. Adding 9 and 2 to get 11 only works when the points lie on opposite sides of zero.",
+        "rubric": {
+          "points": [
+            "Identifies that both numbers are negative, so they lie on the same side of zero",
+            "Finds the gap by subtracting magnitudes, 9 - 2 = 7, or by counting from -9 to -2",
+            "Explains that adding magnitudes (11) applies only to points on opposite sides of zero"
+          ],
+          "required": 2
+        }
+      }
+    ],
+    "responses": {
+      "q1": {
+        "choice": 1
+      },
+      "q2": {
+        "value": "9",
+        "unit": ""
+      },
+      "q3": {
+        "value": "29",
+        "unit": ""
+      },
+      "q4": {
+        "choice": 3
+      },
+      "q5": {
+        "value": "-6",
+        "unit": ""
+      },
+      "q6": {
+        "value": "6.5",
+        "unit": ""
+      },
+      "q7": {
+        "choice": 0
+      },
+      "q8": {
+        "value": "9",
+        "unit": ""
+      },
+      "q9": {
+        "text": "Because -7.4 and 1.9 are on opposite sides of zero, the distance is the sum of their magnitudes: 7.4 + 1.9 = 9.3 mm, which equals 1.9 - (-7.4)."
+      },
+      "q10": {
+        "text": "It depends on the situation and on what you are doing at the time."
+      }
+    },
+    "perQuestionResult": [
+      {
+        "id": "q1",
+        "correct": true,
+        "given": 1,
+        "note": null
+      },
+      {
+        "id": "q2",
+        "correct": true,
+        "given": {
+          "value": "9",
+          "unit": ""
+        },
+        "value": 9,
+        "note": null
+      },
+      {
+        "id": "q3",
+        "correct": true,
+        "given": {
+          "value": "29",
+          "unit": ""
+        },
+        "value": 29,
+        "note": null
+      },
+      {
+        "id": "q4",
+        "correct": false,
+        "given": 3,
+        "note": null
+      },
+      {
+        "id": "q5",
+        "correct": true,
+        "given": {
+          "value": "-6",
+          "unit": ""
+        },
+        "value": -6,
+        "note": null
+      },
+      {
+        "id": "q6",
+        "correct": true,
+        "given": {
+          "value": "6.5",
+          "unit": ""
+        },
+        "value": 6.5,
+        "note": null
+      },
+      {
+        "id": "q7",
+        "correct": true,
+        "given": 0,
+        "note": null
+      },
+      {
+        "id": "q8",
+        "correct": false,
+        "given": {
+          "value": "9",
+          "unit": ""
+        },
+        "value": 9,
+        "note": null
+      },
+      {
+        "id": "q9",
+        "correct": true,
+        "given": "Because -7.4 and 1.9 are on opposite sides of zero, the distance is the sum of their magnitudes: 7.4 + 1.9 = 9.3 mm, which equals 1.9 - (-7.4).",
+        "pointsMatched": 3,
+        "required": 2,
+        "graderSaid": true,
+        "feedback": "Correct. You noted the points are on opposite sides of zero, added the magnitudes (or used 1.9 - (-7.4)), and gave the distance as 9.3 mm with its unit.",
+        "note": null
+      },
+      {
+        "id": "q10",
+        "correct": false,
+        "given": "It depends on the situation and on what you are doing at the time.",
+        "pointsMatched": 0,
+        "required": 2,
+        "graderSaid": false,
+        "feedback": "This answer doesn't address the question. Note that -9 and -2 are both negative, so they lie on the same side of zero. The distance is found by subtracting magnitudes (9 - 2 = 7), and adding (11) only works for points on opposite sides of zero.",
+        "note": null
+      }
+    ],
+    "score": 7,
+    "outOf": 10,
+    "passed": false,
+    "tokensIn": 4351,
+    "tokensOut": 7008,
+    "cost": 0.0092,
+    "usageSteps": {
+      "generation": {
+        "in": 3049,
+        "out": 6793
+      },
+      "keyCheck": {
+        "in": 0,
+        "out": 0
+      },
+      "grading": {
+        "in": 1302,
+        "out": 215
+      }
+    },
+    "costSteps": {
+      "generation": 0.0038,
+      "keyCheck": 0,
+      "grading": 0.0054
+    },
+    "byStepModel": {
+      "generation": {
+        "claude-haiku-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 3045,
+          "output": 6793
+        }
+      },
+      "keyCheck": {},
+      "grading": {
+        "claude-sonnet-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 1298,
+          "output": 215
+        }
+      }
+    },
+    "seconds": {
+      "generation": 28.3,
+      "grading": 2.5
+    },
+    "status": "graded",
+    "verification": {
+      "checkedAt": "2026-12-09T04:37:05.725Z",
+      "numeric": 5,
+      "local": 5,
+      "model": 0,
+      "mismatches": [],
+      "failed": [],
+      "localRepairs": [],
+      "repaired": [],
+      "replaced": [],
+      "dropped": [],
+      "kept": 10,
+      "log": [
+        {
+          "id": "q2",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q3",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q5",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q6",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q8",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        }
+      ]
+    },
+    "flags": {}
+  }
+}

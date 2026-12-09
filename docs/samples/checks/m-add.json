@@ -1,0 +1,482 @@
+{
+  "label": "m-add",
+  "skill": {
+    "id": "m-add",
+    "name": "Addition and subtraction",
+    "course": "MTH",
+    "type": "QUANT",
+    "practice": "written",
+    "handsOn": false
+  },
+  "lessonUsed": "reviewed",
+  "generationSeconds": 20.636,
+  "gradingSeconds": 3.523,
+  "stages": [
+    "writing",
+    "checking"
+  ],
+  "expected": {
+    "q1": true,
+    "q2": false,
+    "q3": true,
+    "q4": true,
+    "q5": true,
+    "q6": true,
+    "q7": true,
+    "q8": false,
+    "q9": true,
+    "q10": false
+  },
+  "disagreements": [],
+  "attempt": {
+    "attemptId": "chk_mxfmyrxj_39c322978e",
+    "nodeId": "m-add",
+    "mapKey": "humanoid-helix-v1",
+    "createdAt": "2026-12-09T04:36:33.895Z",
+    "submittedAt": "2026-12-09T04:36:37.418Z",
+    "promptVersion": "check-v2",
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "inputHash": "c5a08987c243c7958d38749c0f3e3bc47e2d5b225bee5c8217b357f758a9e385",
+    "handsOn": false,
+    "noLesson": false,
+    "questions": [
+      {
+        "id": "q1",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "A steel tube is 1.35 m long. A second tube is 0.48 m long. What is their total length when joined end to end?",
+        "objective": "Combine quantities",
+        "choices": [
+          "1.83 m",
+          "2.83 m",
+          "1.73 m",
+          "0.87 m"
+        ],
+        "correctIndex": 0,
+        "explanation": "Adding 1.35 m and 0.48 m gives 1.83 m, with the decimal points aligned. The choice 1.73 m comes from a place-value slip in the hundredths column, so it is wrong.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q2",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "The outer diameter of one shaft is 52 mm and another is 37 mm. How much larger, in millimetres, is the first diameter than the second?",
+        "objective": "find their difference while keeping units consistent",
+        "choices": [
+          "89 mm",
+          "15 mm",
+          "25 mm",
+          "11 mm"
+        ],
+        "correctIndex": 1,
+        "explanation": "The difference is 52 mm minus 37 mm, which equals 15 mm. The choice 89 mm is the sum of the two values, so it answers a combining question instead of a difference question.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q3",
+        "type": "mcq",
+        "focus": "concept",
+        "prompt": "A plate measures 2.5 m in length. You add a piece measuring 40 cm to its end. What is the total length, written in metres?",
+        "objective": "Combine quantities",
+        "choices": [
+          "2.54 m",
+          "42.5 m",
+          "2.90 m",
+          "65 cm"
+        ],
+        "correctIndex": 2,
+        "explanation": "First convert 40 cm to 0.40 m, then add to get 2.90 m. Writing 2.54 m adds 40 to 2.5 without converting units, so the unit mismatch is the main mistake.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q4",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A bracket has a mass of 3.46 kg and a second bracket has a mass of 1.78 kg. What is the combined mass of both brackets, in kilograms?",
+        "objective": "Combine quantities",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 5.24,
+        "unit": "kg",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Add the two masses: 3.46 kg + 1.78 kg = 5.24 kg.",
+        "checkExpression": "3.46+1.78",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q5",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A rod is 1250 mm long. A piece measuring 485 mm is cut from one end. What length, in millimetres, remains?",
+        "objective": "find their difference while keeping units consistent",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 765,
+        "unit": "mm",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Subtract the removed piece from the original length: 1250 mm - 485 mm = 765 mm.",
+        "checkExpression": "1250-485",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q6",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "Three offcuts have masses of 0.62 kg, 0.85 kg and 1.07 kg. What is their total mass, in kilograms?",
+        "objective": "Combine quantities",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 2.54,
+        "unit": "kg",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Add the three masses: 0.62 kg + 0.85 kg = 1.47 kg, then 1.47 kg + 1.07 kg = 2.54 kg.",
+        "checkExpression": "0.62+0.85+1.07",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q7",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "A hopper holds 12.4 kg of powder. You remove 3.75 kg from it. What mass, in kilograms, remains in the hopper?",
+        "objective": "find their difference while keeping units consistent",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 8.65,
+        "unit": "kg",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Subtract the removed mass: 12.40 kg - 3.75 kg = 8.65 kg.",
+        "checkExpression": "12.4-3.75",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q8",
+        "type": "numeric",
+        "focus": "concept",
+        "prompt": "One weld cycle lasts 4 min 35 s and the next lasts 2 min 50 s. What is the total duration of both cycles, in seconds?",
+        "objective": "Combine quantities",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": null,
+        "answer": 445,
+        "unit": "s",
+        "tolerance": {
+          "mode": "absolute",
+          "value": 0
+        },
+        "solution": "Convert each duration to seconds: 4 min 35 s = 275 s and 2 min 50 s = 170 s. Then 275 s + 170 s = 445 s.",
+        "checkExpression": "(4*60+35)+(2*60+50)",
+        "modelAnswer": null,
+        "rubric": null
+      },
+      {
+        "id": "q9",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "You need to add 4.5 m and 300 mm. Explain what must be done before the two values are combined, and state the resulting total in metres.",
+        "objective": "Combine quantities",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Quantities with different units cannot be added directly. Converting 300 mm to 0.3 m gives a total of 4.8 m.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "Both lengths must be in the same unit before adding. Since 300 mm = 0.3 m, the total is 4.5 m + 0.3 m = 4.8 m.",
+        "rubric": {
+          "points": [
+            "States that the values must be converted to a common unit before adding",
+            "Converts 300 mm to 0.3 m",
+            "Gives the total as 4.8 m"
+          ],
+          "required": 3
+        }
+      },
+      {
+        "id": "q10",
+        "type": "short",
+        "focus": "concept",
+        "prompt": "Calculate 3.2 m minus 5.9 m. Explain what the sign of the result tells you and how the magnitude relates to the difference between the two lengths.",
+        "objective": "find their difference while keeping units consistent",
+        "choices": null,
+        "correctIndex": null,
+        "explanation": "Subtracting the larger value from the smaller gives a negative result. The magnitude is the same as the difference between the lengths, and the sign shows that the result is a shortfall, not a gain.",
+        "answer": null,
+        "unit": null,
+        "tolerance": null,
+        "solution": null,
+        "checkExpression": null,
+        "modelAnswer": "3.2 m - 5.9 m = -2.7 m. The magnitude 2.7 m is the difference between the two lengths, and the negative sign shows that the first length is 2.7 m short of the second.",
+        "rubric": {
+          "points": [
+            "Gives the result as -2.7 m",
+            "States that the magnitude 2.7 m equals the difference between the lengths",
+            "Explains that the negative sign means the first length is smaller, or a shortfall"
+          ],
+          "required": 2
+        }
+      }
+    ],
+    "responses": {
+      "q1": {
+        "choice": 0
+      },
+      "q2": {
+        "choice": 2
+      },
+      "q3": {
+        "choice": 2
+      },
+      "q4": {
+        "value": "5.24",
+        "unit": ""
+      },
+      "q5": {
+        "value": "765",
+        "unit": ""
+      },
+      "q6": {
+        "value": "2.54",
+        "unit": ""
+      },
+      "q7": {
+        "value": "8.65",
+        "unit": ""
+      },
+      "q8": {
+        "value": "667.5",
+        "unit": ""
+      },
+      "q9": {
+        "text": "Both lengths must be in the same unit before adding. Since 300 mm = 0.3 m, the total is 4.5 m + 0.3 m = 4.8 m."
+      },
+      "q10": {
+        "text": "It depends on the situation and on what you are doing at the time."
+      }
+    },
+    "perQuestionResult": [
+      {
+        "id": "q1",
+        "correct": true,
+        "given": 0,
+        "note": null
+      },
+      {
+        "id": "q2",
+        "correct": false,
+        "given": 2,
+        "note": null
+      },
+      {
+        "id": "q3",
+        "correct": true,
+        "given": 2,
+        "note": null
+      },
+      {
+        "id": "q4",
+        "correct": true,
+        "given": {
+          "value": "5.24",
+          "unit": ""
+        },
+        "value": 5.24,
+        "note": null
+      },
+      {
+        "id": "q5",
+        "correct": true,
+        "given": {
+          "value": "765",
+          "unit": ""
+        },
+        "value": 765,
+        "note": null
+      },
+      {
+        "id": "q6",
+        "correct": true,
+        "given": {
+          "value": "2.54",
+          "unit": ""
+        },
+        "value": 2.54,
+        "note": null
+      },
+      {
+        "id": "q7",
+        "correct": true,
+        "given": {
+          "value": "8.65",
+          "unit": ""
+        },
+        "value": 8.65,
+        "note": null
+      },
+      {
+        "id": "q8",
+        "correct": false,
+        "given": {
+          "value": "667.5",
+          "unit": ""
+        },
+        "value": 667.5,
+        "note": null
+      },
+      {
+        "id": "q9",
+        "correct": true,
+        "given": "Both lengths must be in the same unit before adding. Since 300 mm = 0.3 m, the total is 4.5 m + 0.3 m = 4.8 m.",
+        "pointsMatched": 3,
+        "required": 3,
+        "graderSaid": true,
+        "feedback": "Correct: you said the lengths must share a unit, converted 300 mm to 0.3 m, and gave the total as 4.8 m.",
+        "note": null
+      },
+      {
+        "id": "q10",
+        "correct": false,
+        "given": "It depends on the situation and on what you are doing at the time.",
+        "pointsMatched": 0,
+        "required": 2,
+        "graderSaid": false,
+        "feedback": "This answer doesn't address the calculation. You needed to give the result of -2.7 m, say that 2.7 m is the difference between the lengths, and explain that the negative sign means the first length is shorter.",
+        "note": null
+      }
+    ],
+    "score": 7,
+    "outOf": 10,
+    "passed": false,
+    "tokensIn": 4257,
+    "tokensOut": 5124,
+    "cost": 0.0077,
+    "usageSteps": {
+      "generation": {
+        "in": 3054,
+        "out": 4947
+      },
+      "keyCheck": {
+        "in": 0,
+        "out": 0
+      },
+      "grading": {
+        "in": 1203,
+        "out": 177
+      }
+    },
+    "costSteps": {
+      "generation": 0.0029,
+      "keyCheck": 0,
+      "grading": 0.0048
+    },
+    "byStepModel": {
+      "generation": {
+        "claude-haiku-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 3050,
+          "output": 4947
+        }
+      },
+      "keyCheck": {},
+      "grading": {
+        "claude-sonnet-5-5": {
+          "input": 4,
+          "cacheRead": 0,
+          "cacheWrite": 1199,
+          "output": 177
+        }
+      }
+    },
+    "seconds": {
+      "generation": 20.6,
+      "grading": 3.5
+    },
+    "status": "graded",
+    "verification": {
+      "checkedAt": "2026-12-09T04:36:33.877Z",
+      "numeric": 5,
+      "local": 5,
+      "model": 0,
+      "mismatches": [],
+      "failed": [],
+      "localRepairs": [],
+      "repaired": [],
+      "replaced": [],
+      "dropped": [],
+      "kept": 10,
+      "log": [
+        {
+          "id": "q4",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q5",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q6",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q7",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        },
+        {
+          "id": "q8",
+          "step": "first",
+          "ok": true,
+          "how": "local"
+        }
+      ]
+    },
+    "flags": {}
+  }
+}
