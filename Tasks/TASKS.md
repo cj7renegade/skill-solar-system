@@ -22,7 +22,8 @@ Plan: `docs/proficiency-check-plan.md`.
 - [x] Phase 4: card button and badge, check view, results, flag, abandon
 - [x] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
 - [x] Phase 6: Settings ▸ Proficiency Check, usage and cap
-- [ ] Verification: unit tests, mocked integration test, real run on 3 skills, screenshots, data unchanged
+- [x] Verification: unit tests (373), mocked integration test, Electron run (48 checks), screenshots, data unchanged
+- [ ] Real run on 3 skills: blocked, the saved API key is refused by Anthropic (rerun `npx electron scripts/real-check-run.cjs` after saving a working key)
 - [ ] JC: decide default models, pass threshold, required passes, question mix
 
 ## In progress: Cyberpunk HUD theme (branch `cyberpunk-theme`, not pushed)

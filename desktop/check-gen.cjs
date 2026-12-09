@@ -201,13 +201,14 @@ function agreesWith(q, answer) {
 // verification, usage, genModel, gradeModel, promptVersion, inputHash, seconds }. onProgress({ stage }).
 async function generateCheck({ client, SDK, genModel = CONFIG.genModel, gradeModel = CONFIG.gradeModel, context, signal, onProgress = () => {} }) {
   if (!MODELS.includes(genModel) || !MODELS.includes(gradeModel)) throw new LessonError('invalid', 'Unknown model.');
-  const usage = { tokensIn: 0, tokensOut: 0, requests: 0, byModel: {}, byStep: { generation: { in: 0, out: 0 }, keyCheck: { in: 0, out: 0 } } };
+  const usage = { tokensIn: 0, tokensOut: 0, requests: 0, byModel: {}, byStep: { generation: { in: 0, out: 0 }, keyCheck: { in: 0, out: 0 } }, byStepModel: { generation: {}, keyCheck: {} } };
   const count = (u, m, step) => {
     const inTok = (u.input_tokens || 0) + (u.cache_read_input_tokens || 0) + (u.cache_creation_input_tokens || 0);
     usage.tokensIn += inTok; usage.tokensOut += u.output_tokens || 0; usage.requests++;
     usage.byStep[step].in += inTok; usage.byStep[step].out += u.output_tokens || 0;
-    const row = usage.byModel[m] ??= { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 };
-    row.input += u.input_tokens || 0; row.cacheRead += u.cache_read_input_tokens || 0; row.cacheWrite += u.cache_creation_input_tokens || 0; row.output += u.output_tokens || 0;
+    for (const row of [usage.byModel[m] ??= { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }, usage.byStepModel[step][m] ??= { input: 0, cacheRead: 0, cacheWrite: 0, output: 0 }]) {
+      row.input += u.input_tokens || 0; row.cacheRead += u.cache_read_input_tokens || 0; row.cacheWrite += u.cache_creation_input_tokens || 0; row.output += u.output_tokens || 0;
+    }
   };
   async function attempt(fn) {
     for (let n = 1; ; n++) {

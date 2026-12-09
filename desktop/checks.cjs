@@ -116,6 +116,7 @@ function createChecks({ dir, guide = null, SDK = null, lessons, now = () => new 
         genModel: result.genModel, gradeModel: settings.gradeModel, inputHash: result.inputHash, handsOn: !!handsOn, noLesson: !context.lesson,
         questions: result.questions, responses: null, perQuestionResult: null, score: null, outOf: null, passed: null,
         tokensIn: result.usage.tokensIn, tokensOut: result.usage.tokensOut, cost: round4(cost), usageSteps: { generation: result.usage.byStep.generation, keyCheck: result.usage.byStep.keyCheck, grading: { in: 0, out: 0 } },
+        costSteps: { generation: round4(costOf(result.usage.byStepModel.generation)), keyCheck: round4(costOf(result.usage.byStepModel.keyCheck)), grading: 0 }, byStepModel: result.usage.byStepModel,
         seconds: { generation: result.seconds }, status: result.status === 'flagged' ? 'flagged' : 'in-progress', verification: result.verification, flags: {} };
       await store.saveAttempt(mapKey, attempt);
       if (attempt.status === 'flagged') return { ok: false, kind: 'flagged', attemptId: attempt.attemptId,
@@ -153,7 +154,8 @@ function createChecks({ dir, guide = null, SDK = null, lessons, now = () => new 
       const cost = g.usage.requests ? await charge(g.usage) : 0;
       const graded = { ...a, status: 'graded', submittedAt: now().toISOString(), responses: clean, perQuestionResult: g.perQuestionResult, score: g.score, outOf: g.outOf,
         tokensIn: a.tokensIn + g.usage.tokensIn, tokensOut: a.tokensOut + g.usage.tokensOut, cost: round4(a.cost + cost),
-        usageSteps: { ...a.usageSteps, grading: { in: g.usage.tokensIn, out: g.usage.tokensOut } }, seconds: { ...a.seconds, grading: g.seconds } };
+        usageSteps: { ...a.usageSteps, grading: { in: g.usage.tokensIn, out: g.usage.tokensOut } }, costSteps: { ...a.costSteps, grading: round4(cost) },
+        byStepModel: { ...a.byStepModel, grading: g.usage.byModel }, seconds: { ...a.seconds, grading: g.seconds } };
       graded.passed = isPass(graded, rule());
       await store.saveAttempt(mapKey, graded);
       return { ok: true, result: view(graded, rule()) };
