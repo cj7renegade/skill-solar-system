@@ -1,0 +1,184 @@
+{
+  "runAt": "2026-12-09T04:36:13.254Z",
+  "settings": {
+    "genModel": "claude-haiku-5-5",
+    "gradeModel": "claude-sonnet-5-5",
+    "passThreshold": 0.8,
+    "requiredPasses": 2,
+    "minDaysBetweenPasses": 2,
+    "askBeforeGenerating": true,
+    "mix": {
+      "QUANT": {
+        "mcq": 3,
+        "numeric": 5,
+        "short": 2
+      },
+      "QUAL": {
+        "mcq": 4,
+        "numeric": 2,
+        "short": 4
+      }
+    }
+  },
+  "pricingChecked": "2026-12-08",
+  "skills": [
+    {
+      "label": "m-add",
+      "id": "m-add",
+      "name": "Addition and subtraction",
+      "type": "QUANT",
+      "handsOn": false,
+      "lessonUsed": "reviewed",
+      "generationSeconds": 20.636,
+      "gradingSeconds": 3.523,
+      "stages": [
+        "writing",
+        "checking"
+      ],
+      "mix": {
+        "mcq": 3,
+        "numeric": 5,
+        "short": 2
+      },
+      "safetyOrProcedure": 0,
+      "verification": {
+        "numeric": 5,
+        "local": 5,
+        "model": 0,
+        "mismatches": [],
+        "failed": [],
+        "localRepairs": [],
+        "repaired": [],
+        "replaced": [],
+        "dropped": [],
+        "kept": 10
+      },
+      "score": "7/10",
+      "passed": false,
+      "graderDisagreements": [],
+      "tokens": {
+        "generation": {
+          "in": 3054,
+          "out": 4947
+        },
+        "keyCheck": {
+          "in": 0,
+          "out": 0
+        },
+        "grading": {
+          "in": 1203,
+          "out": 177
+        }
+      },
+      "cost": 0.0077,
+      "costSteps": {
+        "generation": 0.0029,
+        "keyCheck": 0,
+        "grading": 0.0048
+      },
+      "byStepModel": {
+        "generation": {
+          "claude-haiku-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 3050,
+            "output": 4947
+          }
+        },
+        "keyCheck": {},
+        "grading": {
+          "claude-sonnet-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 1199,
+            "output": 177
+          }
+        }
+      }
+    },
+    {
+      "label": "m-absolute",
+      "id": "m-absolute",
+      "name": "Absolute value and distance",
+      "type": "QUANT",
+      "handsOn": false,
+      "lessonUsed": "reviewed",
+      "generationSeconds": 28.284,
+      "gradingSeconds": 2.524,
+      "stages": [
+        "writing",
+        "checking"
+      ],
+      "mix": {
+        "mcq": 3,
+        "numeric": 5,
+        "short": 2
+      },
+      "safetyOrProcedure": 4,
+      "verification": {
+        "numeric": 5,
+        "local": 5,
+        "model": 0,
+        "mismatches": [],
+        "failed": [],
+        "localRepairs": [],
+        "repaired": [],
+        "replaced": [],
+        "dropped": [],
+        "kept": 10
+      },
+      "score": "7/10",
+      "passed": false,
+      "graderDisagreements": [],
+      "tokens": {
+        "generation": {
+          "in": 3049,
+          "out": 6793
+        },
+        "keyCheck": {
+          "in": 0,
+          "out": 0
+        },
+        "grading": {
+          "in": 1302,
+          "out": 215
+        }
+      },
+      "cost": 0.0092,
+      "costSteps": {
+        "generation": 0.0038,
+        "keyCheck": 0,
+        "grading": 0.0054
+      },
+      "byStepModel": {
+        "generation": {
+          "claude-haiku-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 3045,
+            "output": 6793
+          }
+        },
+        "keyCheck": {},
+        "grading": {
+          "claude-sonnet-5-5": {
+            "input": 4,
+            "cacheRead": 0,
+            "cacheWrite": 1298,
+            "output": 215
+          }
+        }
+      }
+    }
+  ],
+  "unchanged": {
+    "watched": [
+      "Maps",
+      "%APPDATA%\\skill-solar-system\\lessons",
+      "%APPDATA%\\skill-solar-system\\proficiency",
+      "%APPDATA%\\skill-solar-system\\checks"
+    ],
+    "files": 882,
+    "changed": []
+  }
+}

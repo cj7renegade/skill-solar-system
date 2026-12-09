@@ -261,3 +261,31 @@ small,.eyebrow,.edge-note,.node-id,footer,.sync-state,.find-results .find-domain
 .map-overlays{border:1px solid #3a4d66;border-radius:6px;margin:2px 0 6px;padding:4px 10px 6px;display:grid;gap:0}
 .map-overlays legend{font-size:12px;color:var(--muted);padding:0 4px;display:flex;gap:8px;align-items:center}
 .map-overlays .overlay-all{display:inline-flex;gap:4px}.map-overlays .overlay-all button{font-size:11px;padding:1px 8px;min-height:0}
+
+/* Proficiency Check: card row, quiz and results (both themes; the HUD theme restyles buttons and inputs) */
+.check-row{margin-top:2px}.check-button{white-space:nowrap}
+.check-badge.check-ready{border-color:#5c7a4d;color:#c8e6b5}.check-badge.check-passed{border-color:#4a6f8a;color:#cfe2ff}
+.check-badge.check-failed{border-color:#7a6430;color:#f3dcb4}.check-badge.check-demo{border-color:#4a5f80;color:#cfe2ff;border-style:dashed}
+.check-dialog{width:min(900px,95vw)}
+.check-questions,.check-results{list-style:none;padding:0;margin:8px 0;display:grid;gap:14px}
+.check-question,.check-result-item{border:1px solid #2c3b50;border-radius:8px;padding:10px 12px;display:grid;gap:6px}
+.check-question-head{display:flex;gap:10px;align-items:center}
+.check-number-label{display:inline-grid;place-items:center;min-width:24px;height:24px;border-radius:50%;background:#1f2e44;color:var(--text);font-weight:600;font-size:12px}
+.check-choices{display:grid;gap:4px}.check-choice{display:grid!important;grid-template-columns:auto auto 1fr;gap:8px;align-items:start;justify-items:start;text-align:left;cursor:pointer;width:100%}
+.check-choice input{width:auto!important;margin:3px 0 0}.check-choice .md,.check-choice .md p{margin:0;text-align:left}
+.check-dontknow input{width:auto!important}
+.check-letter{min-width:18px;color:var(--muted)}
+.check-numeric{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.check-number{width:180px}.check-unit{width:110px}
+.check-question textarea{width:100%;box-sizing:border-box}
+.check-dontknow{font-size:12px;color:var(--muted);display:flex;gap:6px;align-items:center}
+.check-actions{position:sticky;bottom:0;background:#0d1726;box-shadow:0 -8px 12px #0d1726;padding:8px 0;align-items:center;z-index:1}
+.check-score{display:flex;gap:12px;align-items:center;flex-wrap:wrap}.check-score-number{font-size:22px;font-weight:600}
+.check-objective{margin-top:12px}.check-objective h3{margin:0}
+.check-result-item.right{border-left:3px solid #5c9a4d}.check-result-item.wrong{border-left:3px solid #b5673a}.check-result-item.flagged{border-left:3px solid #6a7a90;opacity:.85}
+.check-mark{font-weight:700}.check-result-item.right .check-mark{color:#8fd47a}.check-result-item.wrong .check-mark{color:#f0a070}
+.check-given,.check-feedback{margin:0}.check-key .md,.check-key .md p,.check-given .md,.check-given .md p{display:inline;margin:0}
+.check-history-list{list-style:none;padding:0;display:grid;gap:6px}.check-history-list li{display:flex;gap:12px;align-items:center;flex-wrap:wrap}
+.check-history-date{min-width:170px;color:var(--muted);font-variant-numeric:tabular-nums}
+.hud-counters{display:flex;flex-wrap:wrap;gap:6px}.hud-counters .hud-review{flex:1 1 auto}.hud-ready{border-color:#5c7a4d!important;color:#c8e6b5!important}
+.demo-block{margin-top:6px}.demo-own{list-style:none;padding:0;margin:4px 0;display:grid;gap:3px}.demo-item{display:flex!important;gap:6px;align-items:flex-start;font-size:13px}.demo-item input{width:auto!important;margin-top:3px}.demo-own li.done .demo-item{color:#c8e6b5}
+.check-rule-row,.check-mix-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.check-rule-row .field,.check-mix-row .field{flex:1 1 120px}.check-mix-row .settings-label{min-width:56px}.check-mix{margin:8px 0}

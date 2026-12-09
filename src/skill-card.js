@@ -47,10 +47,13 @@ export function lessonAction(state, generation) {
 }
 
 // el: the app's element helper. palette: course colours. colors: { yes, no, unset, ready }.
-// actions: { select(id), path(id), fly(id), openLesson(), generate(), regenerate() }. extra: elements
+// check: the Proficiency Check state ({ badge, available, attempts, mark, demo }), or null on
+// milestones and checkpoints. mark: { show, enabled, reason } for Mark proficient; demo: the hands-on
+// demonstration checklist ({ items, done, total }) or null. actions: { select(id), path(id), fly(id),
+// openLesson(), generate(), regenerate(), check(), checkHistory(), markProficient(), toggleDemo(itemId, done) }. extra: elements
 // appended at the end (the proficiency controls, and in the dialog the full details).
 // code: the skill's readout code (src/theme/readouts.js), shown only in the Cyberpunk HUD theme.
-export function renderSkillCard(graph, node, { learner, lessonState, generation, palette, colors, el, actions, extra = [], showName = false, code = null }) {
+export function renderSkillCard(graph, node, { learner, lessonState, generation, palette, colors, el, actions, extra = [], showName = false, code = null, check = null }) {
   const facts = cardFacts(graph, node, learner);
   const card = el('section', { class: 'skill-card' });
   card.dataset.id = node.id; card.dataset.lesson = lessonState.kind;
@@ -88,8 +91,29 @@ export function renderSkillCard(graph, node, { learner, lessonState, generation,
     const primary = el('button', { id: 'lesson-primary', class: 'primary', text: action.label, disabled: !!action.disabled, title: action.reason || '', onclick: action.primary === 'open' ? actions.openLesson : actions.generate });
     const row = el('div', { class: 'lesson-row' }, badge, primary);
     if (action.primary === 'open' && action.regenerate !== undefined) row.append(el('button', { id: 'lesson-regenerate', class: 'link-button', text: action.update ? 'Update available' : 'Regenerate', disabled: !action.regenerate, title: action.regenerate ? 'Write a new AI lesson. Replaces the current AI lesson; reviewed lessons are kept.' : action.regenerateReason || '', onclick: actions.regenerate }));
+    // The Proficiency Check sits next to the lesson button; its status shows on the row below.
+    if (check) row.append(el('button', { id: 'check-start', class: 'check-button', text: 'Proficiency Check', disabled: !check.available.ok,
+      title: check.available.ok ? `10 questions on this skill, graded mostly on this computer. Evidence for your own judgment; it never marks proficiency.${lessonState.has ? '' : ' No lesson yet: the check is based on the skill description only.'}` : check.available.reason,
+      onclick: actions.check }));
     card.append(row);
     if (action.disabled && action.reason) card.append(el('p', { class: 'edge-note', id: 'lesson-unavailable', text: action.reason }));
+    if (check) {
+      const checkRow = el('div', { class: 'lesson-row check-row' }, el('span', { class: `lesson-badge check-badge check-${check.badge.kind}`, id: 'check-badge', text: check.badge.label, title: check.badge.title }));
+      if (check.attempts) checkRow.append(el('button', { id: 'check-history', class: 'link-button', text: `Past checks (${check.attempts})`, title: 'Every check taken for this skill, with results. Opens offline too.', onclick: actions.checkHistory }));
+      // Mark proficient: only the learner's click sets proficiency, and only once the checks allow it.
+      if (check.mark?.show) checkRow.append(el('button', { id: 'check-mark', class: 'primary', text: 'Mark proficient', disabled: !check.mark.enabled, title: check.mark.reason, onclick: actions.markProficient }));
+      card.append(checkRow);
+      if (check.demo) {
+        const d = check.demo;
+        card.append(el('div', { class: 'demo-block', id: 'demo-block' },
+          el('h4', { class: 'mini-title', text: `Demonstration checklist (${d.done}/${d.total})` }),
+          el('ul', { class: 'demo-checklist demo-own', id: 'demo-own' }, ...d.items.map(i => {
+            const box = el('input', { type: 'checkbox', id: `demo-${i.id}`, checked: i.done, onchange: e => actions.toggleDemo(i.id, e.target.checked) });
+            return el('li', { class: i.done ? 'done' : '' }, el('label', { class: 'demo-item', htmlFor: `demo-${i.id}` }, box, document.createTextNode(` ${i.text}`)));
+          })),
+          el('p', { class: 'edge-note', text: 'Real work on real equipment, ticked by you when it is done. A check or a lesson never ticks it.' })));
+      }
+    }
   }
 
   card.append(el('div', { class: 'button-row skill-actions' },

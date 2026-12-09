@@ -24,13 +24,14 @@ function costOf(byModel) {
   return total;
 }
 
-// guide: the Guide's connection (status(), client()). SDK: the Anthropic SDK module.
-function createLessons({ dir, guide = null, SDK = null, now = () => new Date() }) {
+// guide: the Guide's connection (status(), client()). SDK: the Anthropic SDK module. checkStore: the
+// Proficiency Check store (desktop/check-store.cjs), exported and imported with the lessons.
+function createLessons({ dir, guide = null, SDK = null, now = () => new Date(), checkStore = null }) {
   const store = createLessonStore(path.join(dir, 'lessons'));
   const settingsFile = path.join(dir, 'lessons-settings.json'), usageFile = path.join(dir, 'lessons-usage.json');
   let settings = { ...DEFAULTS }, usage = null;
   const jobs = new Map();
-  const freshUsage = () => ({ month: month(now()), lessons: 0, requests: 0, tokensIn: 0, tokensOut: 0, cost: 0 });
+  const freshUsage = () => ({ month: month(now()), lessons: 0, checks: 0, requests: 0, tokensIn: 0, tokensOut: 0, cost: 0 });
   const readJson = async (file, fallback) => { try { return { ...fallback, ...JSON.parse(await fs.readFile(file, 'utf8')) }; } catch { return fallback; } };
   const ready = (async () => { settings = await readJson(settingsFile, settings); usage = await readJson(usageFile, freshUsage()); })();
   const currentUsage = () => { if (!usage || usage.month !== month(now())) usage = freshUsage(); return usage; };
@@ -117,14 +118,22 @@ function createLessons({ dir, guide = null, SDK = null, now = () => new Date() }
   // counted), so importing can only add lessons.
   async function exportZip() {
     const files = await store.files();
-    const counts = { archives: files.filter(([n]) => n.endsWith('.archive.json')).length, ai: files.filter(([n]) => n.endsWith('.ai.json')).length };
-    return writeZip([['manifest.json', JSON.stringify({ format: 'helixskill-lessons-export', version: 1, exportedAt: now().toISOString(), ...counts }, null, 2)], ...files.map(([n, t]) => [`lessons/${n}`, t])]);
+    const checks = checkStore ? await checkStore.files() : [];
+    const counts = { archives: files.filter(([n]) => n.endsWith('.archive.json')).length, ai: files.filter(([n]) => n.endsWith('.ai.json')).length, checks: checks.length };
+    return writeZip([['manifest.json', JSON.stringify({ format: 'helixskill-lessons-export', version: 1, exportedAt: now().toISOString(), ...counts }, null, 2)], ...files.map(([n, t]) => [`lessons/${n}`, t]), ...checks.map(([n, t]) => [`checks/${n}`, t])]);
   }
   async function importZip(buffer) {
-    const entries = readZip(buffer), result = { added: 0, same: 0, keptExisting: 0, invalid: 0 };
+    const entries = readZip(buffer), result = { added: 0, same: 0, keptExisting: 0, invalid: 0, checksAdded: 0 };
     const manifest = entries.find(([n]) => n === 'manifest.json');
     if (!manifest || JSON.parse(manifest[1].toString('utf8')).format !== 'helixskill-lessons-export') throw Error('This zip is not a HelixSkill lesson export.');
     for (const [name, data] of entries) {
+      // Check files only add attempts this computer does not have yet.
+      if (name.endsWith('.checks.json') && checkStore) {
+        let record; try { record = JSON.parse(data.toString('utf8')); } catch { result.invalid++; continue; }
+        const merged = await checkStore.merge(record).catch(() => ({ invalid: true }));
+        if (merged.invalid) result.invalid++; else result.checksAdded += merged.added;
+        continue;
+      }
       if (!/\.(archive|ai)\.json$/.test(name)) continue;
       let record;
       try { record = JSON.parse(data.toString('utf8')); } catch { result.invalid++; continue; }
@@ -139,7 +148,17 @@ function createLessons({ dir, guide = null, SDK = null, now = () => new Date() }
     return result;
   }
 
-  return { store, get: store.get, list: store.list, absorb, availability, status, setSettings, generate, cancel, review, exportZip, importZip, ready };
+  // Proficiency Checks share this month's usage and the same cap (desktop/checks.cjs).
+  async function addUsage({ checks = 0, requests = 0, tokensIn = 0, tokensOut = 0, cost = 0 }) {
+    await ready;
+    const u = currentUsage();
+    Object.assign(u, { checks: (u.checks || 0) + checks, requests: u.requests + requests, tokensIn: u.tokensIn + tokensIn, tokensOut: u.tokensOut + tokensOut, cost: u.cost + cost });
+    await writeFileAtomic(usageFile, JSON.stringify(u, null, 2)).catch(() => {});
+    return { ...u };
+  }
+  const budget = () => ({ cost: currentUsage().cost, cap: settings.monthlyCap, reached: currentUsage().cost >= settings.monthlyCap });
+
+  return { store, get: store.get, list: store.list, absorb, availability, status, setSettings, generate, cancel, review, exportZip, importZip, addUsage, budget, ready };
 }
 
 module.exports = { createLessons, costOf, DEFAULTS };

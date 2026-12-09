@@ -128,8 +128,8 @@ class LessonError extends Error { constructor(kind, message) { super(message); t
 
 // One structured request: streams text (the JSON), reports which top-level section has started, and
 // returns the parsed object with usage. Throws LessonError on refusal, truncation or invalid JSON.
-async function structured({ client, model, system, schema, user, signal, onText = () => {}, maxTokens = 32000 }) {
-  const params = { model, max_tokens: maxTokens, output_config: { effort: 'medium', format: { type: 'json_schema', schema } },
+async function structured({ client, model, system, schema, user, signal, onText = () => {}, maxTokens = 32000, effort = 'medium' }) {
+  const params = { model, max_tokens: maxTokens, output_config: { effort, format: { type: 'json_schema', schema } },
     cache_control: { type: 'ephemeral' }, system, messages: [{ role: 'user', content: user }] };
   if (HAS_FALLBACK.has(model)) Object.assign(params, { betas: ['server-side-fallback-2026-07-01'], fallbacks: 'default' });
   const stream = client.beta.messages.stream(params, { signal });
@@ -213,4 +213,4 @@ async function generateLesson({ client, SDK, model = DEFAULT_MODEL, context, sig
   return { lesson, status, verification, usage, model: lessonResult.model, promptVersion: PROMPT_VERSION, inputHash: inputHash(context), seconds: Math.round((Date.now() - started) / 100) / 10 };
 }
 
-module.exports = { generateLesson, validateLesson, compare, agrees, inputHash, LessonError, LESSON_SCHEMA, VERIFY_SCHEMA, SYSTEM_PROMPT, PROMPT_VERSION, MODELS, DEFAULT_MODEL, SECTIONS };
+module.exports = { generateLesson, validateLesson, compare, agrees, inputHash, LessonError, structured, retryable, HAS_FALLBACK, LESSON_SCHEMA, VERIFY_SCHEMA, SYSTEM_PROMPT, PROMPT_VERSION, MODELS, DEFAULT_MODEL, SECTIONS };

@@ -23,7 +23,8 @@ const SAVE_NOTE = 'Answers go into the open map and its local draft. File ▸ Sa
 // practiceFor(node): an optional promise of the skill's cached lesson practice ({ question, answer }
 // items), shown under the description so the same questions recur in every review. Reading them
 // never answers anything: the Yes/No below stays the learner's own judgment.
-export function createReviewDialog({ dialog, opener, getGraph, apply, show, storage, onOpen = () => {}, practiceFor = null, renderPractice = null }) {
+// missedIds(): skills with questions missed in Proficiency Checks, for the review that covers only them.
+export function createReviewDialog({ dialog, opener, getGraph, apply, show, storage, onOpen = () => {}, practiceFor = null, renderPractice = null, missedIds = () => [] }) {
   const body = dialog.querySelector('#review-body');
   const fill = (...children) => body.replaceChildren(...children.filter(Boolean));
   const gate = createAnswerGate(400);
@@ -53,6 +54,8 @@ export function createReviewDialog({ dialog, opener, getGraph, apply, show, stor
     }
     if (unmarked) actions.append(el('button', { id: 'review-unmarked', class: 'primary', text: `Continue unmarked skills (${unmarked})`, onclick: () => begin('unmarked') }));
     if (total) actions.append(el('button', { id: 'review-all', text: `Review all skills (${total})`, onclick: () => begin('all') }));
+    const missed = missedIds();
+    if (missed.length) actions.append(el('button', { id: 'review-missed', text: `Skills with missed check questions (${missed.length})`, title: 'Go through only the skills where a Proficiency Check had questions you missed; the missed questions show with each.', onclick: () => begin('missed', missed) }));
     actions.append(el('button', { id: 'review-close', text: 'Close', onclick: () => close() }));
     fill(
       el('h2', { id: 'review-title', tabIndex: -1, text: 'Mark proficiency' }),
@@ -65,8 +68,8 @@ export function createReviewDialog({ dialog, opener, getGraph, apply, show, stor
     if (dialog.open) focusDefault();
   }
 
-  function begin(mode) {
-    session = startSession(getGraph(), mode); storedKey = null; notice = '';
+  function begin(mode, only = null) {
+    session = startSession(getGraph(), mode, Date.now(), only); storedKey = null; notice = '';
     persist(); renderCurrent(true);
   }
   function resume(found) {

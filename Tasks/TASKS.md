@@ -9,6 +9,23 @@ goals … with Claude in the desktop app and bring back the hierarchies soon."*
 The previous queue (core lessons, step 7) is preserved in Git: merged in PRs #24 and #25, its final
 queue file at `63426b9`.
 
+## In progress: Proficiency Check (branch `proficiency-check`, not pushed)
+
+JC's brief of 2026-12-08: a 10-question check per skill, written by a low-cost Claude model, graded
+mostly by the app, saved with the skill. Evidence only: it never sets proficiency.
+Plan: `docs/proficiency-check-plan.md`.
+
+- [x] Plan written after reading the code and the docs
+- [x] Phase 1: check store (attempts per node, status helpers, export/import with lessons)
+- [x] Phase 2: generation in the main process (context, schema, validation, answer-key check, retry)
+- [x] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
+- [x] Phase 4: card button and badge, check view, results, flag, abandon
+- [x] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
+- [x] Phase 6: Settings ▸ Proficiency Check, usage and cap
+- [x] Verification: unit tests (373), mocked integration test, Electron run (48 checks), screenshots, data unchanged
+- [ ] Real run on 3 skills: 2 done (`m-add`, `m-absolute`, both QUANT math, 2026-12-08, see the plan). Still to run: a hands-on skill and a QUAL skill (`npx electron scripts/real-check-run.cjs hx-elx-soldering-tht hx-ai-python-ml-env`)
+- [ ] JC: decide default models, pass threshold, required passes, question mix
+
 ## In progress: Cyberpunk HUD theme (branch `cyberpunk-theme`, not pushed)
 
 JC's brief of 2026-11-06: a Cyberpunk HUD visual theme built as a design system (tokens, then a

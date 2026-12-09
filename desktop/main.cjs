@@ -6,6 +6,8 @@ const { createProficiencyStore } = require('./proficiency-store.cjs');
 const { listMaps, readMap } = require('./map-library.cjs');
 const { createGuide } = require('./guide.cjs');
 const { createLessons } = require('./lessons.cjs');
+const { createChecks } = require('./checks.cjs');
+const { createCheckStore } = require('./check-store.cjs');
 // The same id as build.appId, so a pinned taskbar shortcut and the running window share one button.
 app.setAppUserModelId('local.skillsolarsystem.atlas');
 // The folder the "Your maps" dropdown lists. Tests point it at their own folder.
@@ -65,7 +67,8 @@ app.whenReady().then(() => {
   ipcMain.handle('guide-memory-load', guarded((_, family) => guide.loadMemory(family)));
   ipcMain.handle('guide-memory-save', guarded((_, family, text) => guide.saveMemory(family, text)));
   // Lessons: kept outside map files, in userData/lessons (see docs/ai-lessons-plan.md).
-  const lessons = createLessons({ dir: app.getPath('userData'), guide, SDK });
+  const checkStore = createCheckStore(path.join(app.getPath('userData'), 'checks'));
+  const lessons = createLessons({ dir: app.getPath('userData'), guide, SDK, checkStore });
   ipcMain.handle('lessons-get', guarded((_, mapKey, nodeId) => lessons.get(mapKey, nodeId)));
   ipcMain.handle('lessons-list', guarded((_, mapKey) => lessons.list(mapKey)));
   ipcMain.handle('lessons-absorb', guarded((_, mapKey, nodes) => lessons.absorb(mapKey, nodes)));
@@ -89,6 +92,22 @@ app.whenReady().then(() => {
     if (stat.size > 500_000_000) throw Error('That file is too large to be a lesson export.');
     return lessons.importZip(await fs.readFile(result.filePaths[0]));
   }));
+  // Proficiency Checks: kept outside map files, in userData/checks (see docs/proficiency-check-plan.md).
+  // The page gets questions without their key until it submits; nothing here sets proficiency.
+  const checks = createChecks({ dir: app.getPath('userData'), guide, SDK, lessons, store: checkStore, now: global.__sssNow || (() => new Date()) });
+  ipcMain.handle('checks-status', guarded(() => checks.status()));
+  ipcMain.handle('checks-settings', guarded((_, next) => checks.setSettings(next)));
+  ipcMain.handle('checks-list', guarded((_, mapKey) => checks.list(mapKey)));
+  ipcMain.handle('checks-get', guarded((_, mapKey, nodeId) => checks.get(mapKey, nodeId)));
+  ipcMain.handle('checks-get-one', guarded((_, mapKey, nodeId, attemptId) => checks.getOne(mapKey, nodeId, attemptId)));
+  ipcMain.handle('checks-start', guarded((event, jobId, mapKey, nodeId, context, options) => track(checks.start(jobId, mapKey, nodeId, context, options,
+    progress => { if (!event.sender.isDestroyed()) event.sender.send('checks-progress', jobId, progress); }))));
+  ipcMain.handle('checks-cancel', guarded((_, jobId) => checks.cancel(jobId)));
+  ipcMain.handle('checks-submit', guarded((_, jobId, mapKey, nodeId, attemptId, responses) => track(checks.submit(jobId, mapKey, nodeId, attemptId, responses))));
+  ipcMain.handle('checks-abandon', guarded((_, mapKey, nodeId, attemptId) => track(checks.abandon(mapKey, nodeId, attemptId))));
+  ipcMain.handle('checks-demo', guarded((_, mapKey, nodeId, items) => track(checks.setDemonstration(mapKey, nodeId, items))));
+  ipcMain.handle('checks-review-items', guarded((_, mapKey, nodeId) => checks.reviewItems(mapKey, nodeId)));
+  ipcMain.handle('checks-flag', guarded((_, mapKey, nodeId, attemptId, questionId, note) => track(checks.flag(mapKey, nodeId, attemptId, questionId, note))));
   guide.load().catch(() => {});
   app.on('before-quit', () => guide.stop());
   win.loadFile(path.join(__dirname, '../dist/index.html'));

@@ -141,3 +141,13 @@ test('sessions for different maps are kept apart, and storage failures are repor
   const full = { getItem: () => null, setItem: () => { throw new Error('QuotaExceededError'); } };
   assert.equal(storeSession(full, startSession(one, 'all')), false);
 });
+
+test('a review of only the skills with missed check questions; the other modes are unchanged', async () => {
+  const { buildQueue, startSession } = await import('../src/review.js');
+  const n = (id, y, p = null) => ({ id, name: id, position: [0, y, 0], proficiency80: p });
+  const g = { title: 'T', nodes: [n('c', 3, true), n('a', 1), n('b', 2, false), n('d', 4)], edges: [] };
+  assert.deepEqual(buildQueue(g, 'missed', ['d', 'c']), ['c', 'd'], 'bottom up, answered or not');
+  assert.deepEqual(buildQueue(g, 'missed'), [], 'nothing listed, nothing queued');
+  assert.deepEqual(buildQueue(g, 'unmarked', ['d']), ['a', 'd']); assert.deepEqual(buildQueue(g, 'all', ['d']), ['a', 'b', 'c', 'd']);
+  assert.deepEqual(startSession(g, 'missed', 1, ['b']).queue, ['b']);
+});

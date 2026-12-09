@@ -1,10 +1,11 @@
-// File ▸ Settings…: Appearance (theme, atmosphere effects, reduced motion, glow) and Developer (the
-// style guide). Appearance changes apply at once and are kept on this computer; they never touch a
-// map, an answer or a lesson.
+// File ▸ Settings…: Appearance (theme, atmosphere effects, reduced motion, glow), Proficiency Check
+// (models, pass rule, question mix; kept by the main process) and Developer (the style guide).
+// None of it touches a map, an answer or a lesson.
 import { THEMES, GLOWS, readAppearance, saveAppearance, applyAppearance } from './theme/appearance.js';
 
-export function createSettingsDialog({ dialog, body, el, storage, root = document.documentElement, onStyleGuide = () => {}, onChange = () => {} }) {
-  let tab = 'appearance';
+// checks: { bridge, getStatus(), refresh() } for the Proficiency Check tab (desktop app only).
+export function createSettingsDialog({ dialog, body, el, storage, root = document.documentElement, onStyleGuide = () => {}, onChange = () => {}, checks = null }) {
+  let tab = 'appearance', checkNote = '';
   function set(change) {
     const next = { ...readAppearance(storage), ...change };
     saveAppearance(storage, next); applyAppearance(root, next); onChange(next); render();
@@ -42,7 +43,40 @@ export function createSettingsDialog({ dialog, body, el, storage, root = documen
     const developer = el('section', { class: 'settings-section', id: 'settings-developer', role: 'tabpanel' },
       el('p', { text: 'The style guide shows every Cyberpunk HUD component in every state, with readouts taken from the open map.' }),
       el('button', { id: 'settings-styleguide', text: 'Open style guide', onclick: () => { dialog.close(); onStyleGuide(); } }));
-    body.replaceChildren(el('div', { class: 'settings-tabs', role: 'tablist' }, tabButton('appearance', 'Appearance'), tabButton('developer', 'Developer')), tab === 'appearance' ? appearance : developer);
+    body.replaceChildren(el('div', { class: 'settings-tabs', role: 'tablist' }, tabButton('appearance', 'Appearance'), tabButton('checks', 'Proficiency Check'), tabButton('developer', 'Developer')),
+      tab === 'appearance' ? appearance : tab === 'checks' ? checkPanel(select, toggle) : developer);
+  }
+  // Proficiency Check: models, the pass rule, the question mix and "Ask before generating".
+  const MODEL_LABELS = { 'claude-haiku-5-5': 'Haiku 5.5', 'claude-sonnet-5-5': 'Sonnet 5.5', 'claude-opus-5-5': 'Opus 5.5' };
+  async function applyChecks(next) {
+    try { await checks.bridge.settings(next); await checks.refresh(); checkNote = 'Saved.'; }
+    catch (error) { checkNote = String(error.message || error).replace(/^Error invoking remote method '[^']+': (Error: )?/, ''); }
+    render();
+  }
+  function checkPanel(select, toggle) {
+    const s = checks?.getStatus?.();
+    if (!s) return el('section', { class: 'settings-section', id: 'settings-checks', role: 'tabpanel' }, el('p', { class: 'edge-note', text: 'Proficiency Checks are set up in the desktop app.' }));
+    const models = s.models.map(m => [m, MODEL_LABELS[m] || m]), set = s.settings;
+    const num = (id, label, value, min, max, step, note) => el('label', { class: 'field', title: note }, document.createTextNode(label), el('input', { id, type: 'number', min, max, step, value: String(value) }));
+    const mixRow = type => el('div', { class: 'check-mix-row' }, el('span', { class: 'settings-label', text: type }),
+      ...['mcq', 'numeric', 'short'].map(k => el('label', { class: 'field' }, document.createTextNode(k === 'mcq' ? 'Multiple choice' : k === 'numeric' ? 'Numeric' : 'Short answer'),
+        el('input', { id: `settings-mix-${type}-${k}`, type: 'number', min: 0, max: 10, step: 1, value: String(set.mix[type][k]) }))));
+    const val = id => Number(body.querySelector(`#${id}`).value);
+    return el('section', { class: 'settings-section', id: 'settings-checks', role: 'tabpanel' },
+      select('settings-check-gen', 'Writes the questions', models, set.genModel, genModel => applyChecks({ genModel })),
+      select('settings-check-grade', 'Re-solves keys and grades short answers', models, set.gradeModel, gradeModel => applyChecks({ gradeModel })),
+      el('div', { class: 'check-rule-row' },
+        num('settings-check-threshold', 'Pass threshold (%)', Math.round(s.rule.passThreshold * 100), 50, 100, 5, 'The share of questions a check needs right to count as a pass.'),
+        num('settings-check-passes', 'Required passes', s.rule.requiredPasses, 1, 5, 1, 'How many passing checks make a skill ready to mark proficient.'),
+        num('settings-check-days', 'Days between passes', s.rule.minDaysBetweenPasses, 0, 30, 1, 'Counted passes must be at least this many calendar days apart.')),
+      el('div', { class: 'button-row' }, el('button', { id: 'settings-check-save-rule', text: 'Save pass rule', onclick: () => applyChecks({ passThreshold: val('settings-check-threshold') / 100, requiredPasses: val('settings-check-passes'), minDaysBetweenPasses: val('settings-check-days') }) })),
+      toggle('settings-check-ask', 'Ask before generating a check', set.askBeforeGenerating, askBeforeGenerating => applyChecks({ askBeforeGenerating })),
+      el('details', { class: 'check-mix', id: 'settings-check-mix' }, el('summary', { text: 'Question mix (advanced): 10 questions each' }),
+        mixRow('QUANT'), mixRow('QUAL'),
+        el('p', { class: 'edge-note', text: 'QUAL checks use numeric questions only where the topic has real quantities, and multiple choice otherwise. Hands-on skills always get at least 2 safety or procedure questions.' }),
+        el('div', { class: 'button-row' }, el('button', { id: 'settings-check-save-mix', text: 'Save question mix', onclick: () => applyChecks({ mix: Object.fromEntries(['QUANT', 'QUAL'].map(t => [t, Object.fromEntries(['mcq', 'numeric', 'short'].map(k => [k, val(`settings-mix-${t}-${k}`)]))])) }) }))),
+      el('p', { class: 'edge-note', text: `Checks count toward the same monthly AI budget as lessons (File ▸ Lessons shows the usage and sets the cap). Prices checked ${s.pricingChecked}. A check is evidence for your own judgment: passing never marks a skill; Mark proficient on the card does.` }),
+      el('p', { class: 'edge-note', id: 'settings-check-message', role: 'status', text: checkNote }));
   }
   function open(at = 'appearance') { tab = at; render(); if (!dialog.open) dialog.showModal(); }
   return { open, render, close: () => dialog.open && dialog.close() };

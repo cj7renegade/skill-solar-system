@@ -54,9 +54,9 @@ test('export and import the lesson store: everything comes across, and import ne
   await to.store.put({ ...arch, nodeId: 'n2', source: 'ai-generated', status: 'reviewed', promptVersion: 'lesson-v1', model: 'claude-haiku-5-5', content: { title: 'Mine' } });
   const zip = await from.exportZip();
   const r = await to.importZip(zip);
-  assert.deepEqual(r, { added: 1, same: 0, keptExisting: 1, invalid: 0 });
+  assert.deepEqual(r, { added: 1, same: 0, keptExisting: 1, invalid: 0, checksAdded: 0 });
   assert.equal((await to.get('fam', 'n2')).ai.content.title, 'Mine', 'the existing lesson is kept');
   assert.deepEqual((await to.get('fam', 'n1')).archive.content, arch.content);
-  assert.deepEqual(await to.importZip(zip), { added: 0, same: 1, keptExisting: 1, invalid: 0 });
+  assert.deepEqual(await to.importZip(zip), { added: 0, same: 1, keptExisting: 1, invalid: 0, checksAdded: 0 });
   await assert.rejects(to.importZip(writeZip([['x.json', '{}']])), /not a HelixSkill lesson export/);
 });

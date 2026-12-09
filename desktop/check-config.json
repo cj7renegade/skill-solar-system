@@ -1,0 +1,15 @@
+{
+  "note": "Proficiency Check defaults (docs/proficiency-check-plan.md). Settings ▸ Proficiency Check overrides them per computer; this file stays the default.",
+  "genModel": "claude-haiku-5-5",
+  "gradeModel": "claude-sonnet-5-5",
+  "passThreshold": 0.8,
+  "requiredPasses": 2,
+  "minDaysBetweenPasses": 2,
+  "askBeforeGenerating": true,
+  "questions": 10,
+  "mix": {
+    "QUANT": { "mcq": 3, "numeric": 5, "short": 2 },
+    "QUAL": { "mcq": 4, "numeric": 2, "short": 4 }
+  },
+  "handsOnSafetyQuestions": 2
+}

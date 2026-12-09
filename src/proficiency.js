@@ -41,17 +41,27 @@ export function validateRecord(value, family = null) {
       source: typeof entry.source === 'string' ? entry.source.slice(0, 40) : 'unknown',
       map: typeof entry.map === 'string' ? entry.map.slice(0, 200) : null
     };
+    // Optional: the Proficiency Check attempts the learner's Yes rested on (Mark proficient).
+    const evidence = validEvidence(entry.evidenceAttemptIds);
+    if (evidence) entries[id].evidenceAttemptIds = evidence;
   }
   return { format: RECORD_FORMAT, version: 1, family: value.family, revision: Number.isInteger(value.revision) && value.revision >= 0 ? value.revision : 0, updatedAt: typeof value.updatedAt === 'string' ? value.updatedAt : null, entries };
 }
 
+// Evidence ids: a short list of Proficiency Check attempt ids, or null.
+const validEvidence = ids => Array.isArray(ids) && ids.length && ids.length <= 10 && ids.every(x => typeof x === 'string' && /^[A-Za-z0-9_-]{6,80}$/.test(x)) ? [...ids] : null;
+
 // Writes answers into a record as one new revision. Revisions and timestamps are diagnostic only.
-export function recordAnswers(record, changes, { source, map = null, now = new Date().toISOString() }) {
+// evidence: { [id]: attemptIds } for a Yes the learner gave with Mark proficient; any other change
+// to an entry leaves it without evidence.
+export function recordAnswers(record, changes, { source, map = null, now = new Date().toISOString(), evidence = {} }) {
   if (!changes.length) return record;
   const revision = record.revision + 1, entries = { ...record.entries };
   for (const { id, value } of changes) {
     if (!isValue(value)) throw Error('Proficiency must be Yes, No, or Clear.');
     entries[id] = { value, revision, updatedAt: now, source, map };
+    const ids = value === true ? validEvidence(evidence[id]) : null;
+    if (ids) entries[id].evidenceAttemptIds = ids;
   }
   return { ...record, revision, updatedAt: now, entries };
 }

@@ -23,6 +23,22 @@ contextBridge.exposeInMainWorld('desktop', {
     importStore: () => ipcRenderer.invoke('lessons-import'),
     onProgress: callback => ipcRenderer.on('lessons-progress', (_, jobId, progress) => callback(jobId, progress))
   },
+  // Proficiency Checks, generated and graded by the main process. Questions arrive without their key.
+  checks: {
+    status: () => ipcRenderer.invoke('checks-status'),
+    settings: next => ipcRenderer.invoke('checks-settings', next),
+    list: mapKey => ipcRenderer.invoke('checks-list', mapKey),
+    get: (mapKey, nodeId) => ipcRenderer.invoke('checks-get', mapKey, nodeId),
+    getOne: (mapKey, nodeId, attemptId) => ipcRenderer.invoke('checks-get-one', mapKey, nodeId, attemptId),
+    start: (jobId, mapKey, nodeId, context, options) => ipcRenderer.invoke('checks-start', jobId, mapKey, nodeId, context, options),
+    cancel: jobId => ipcRenderer.invoke('checks-cancel', jobId),
+    submit: (jobId, mapKey, nodeId, attemptId, responses) => ipcRenderer.invoke('checks-submit', jobId, mapKey, nodeId, attemptId, responses),
+    abandon: (mapKey, nodeId, attemptId) => ipcRenderer.invoke('checks-abandon', mapKey, nodeId, attemptId),
+    flag: (mapKey, nodeId, attemptId, questionId, note) => ipcRenderer.invoke('checks-flag', mapKey, nodeId, attemptId, questionId, note),
+    setDemonstration: (mapKey, nodeId, items) => ipcRenderer.invoke('checks-demo', mapKey, nodeId, items),
+    reviewItems: (mapKey, nodeId) => ipcRenderer.invoke('checks-review-items', mapKey, nodeId),
+    onProgress: callback => ipcRenderer.on('checks-progress', (_, jobId, progress) => callback(jobId, progress))
+  },
   // The AI Guide: requests go to the main process, which alone talks to Claude.
   guide: {
     status: () => ipcRenderer.invoke('guide-status'),

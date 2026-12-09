@@ -26,16 +26,20 @@ import { remainingPath, studyOrder, totalHours, effortHours, formatHours } from 
 import { planLayout, renderPlan } from './plan.js';
 import { listOrder, recentAnswers, renderToday } from './panel.js';
 import { createGuidePanel } from './guide-panel.js';
-import { createLessonIndex, embeddedLesson, LESSON_FIELDS } from './lessons.js';
+import { createLessonIndex, embeddedLesson, LESSON_FIELDS, lessonKey } from './lessons.js';
 import { readAppearance, applyAppearance, motionAllowed } from './theme/appearance.js';
 import { createSettingsDialog } from './settings-dialog.js';
 import { askConfirm, askDanger } from './theme/confirm.js';
 import { skillCodes } from './theme/readouts.js';
+import { createCheckIndex, checkBadge, checkable, demonstrationItems } from './checks.js';
+import { createCheckUI } from './check-ui.js';
 import { renderStyleGuide } from './theme/styleguide.js';
 
 const $=id=>document.getElementById(id), CACHE='skill-solar-system-v1';
 // Lessons live outside map files (src/lessons.js); every reader goes through lessonIndex.getLesson.
 const lessonIndex=createLessonIndex(window.desktop?.lessons);
+// Proficiency Check statuses per skill, kept by the main process outside map files (src/checks.js).
+const checkIndex=createCheckIndex(window.desktop?.checks);
 // The appearance (Classic or Cyberpunk HUD, glow, motion, atmosphere) is applied before anything draws.
 try{applyAppearance(document.documentElement,readAppearance(localStorage));}catch{}
 let graph=normalize(starter),selected=null,editing=false,dirty=false,history=[],redo=[],viewer,proficiencyOn=false,subjects=new Set();
@@ -111,18 +115,18 @@ async function applyShared(map){
   if(result.adopted.length)notes.push(`Added ${plural(result.adopted.length,'answer')} from this map to the shared record.`);
   return {graph:result.graph,changed:result.applied.length,note:notes.length?' '+notes.join(' '):''};
 }
-function shareChanges(before,after,source){
+function shareChanges(before,after,source,evidence={}){
   if(!family||atlasFamily(after)!==family)return '';
   const changes=diffProficiency(before,after);if(!changes.length)return '';
   if(!record){setSync('unreadable',recordError||'The shared record is not loaded.');return ' The shared record is unavailable, so this change stays in this map only.';}
-  record=recordAnswers(record,changes,{source,map:after.title||null});persistRecord();
+  record=recordAnswers(record,changes,{source,map:after.title||null,evidence});persistRecord();
   return '';
 }
 function setProficiency(next,values){for(const n of next.nodes)if(values.has(n.id))n.proficiency80=values.get(n.id);}
 
 function change(mutator,status){if(editing)commit(mutator,status);}
-function commit(mutator,status,source='edit',{share=true}={}){
-  try{const previous=graph,next=clone(graph);mutator(next);const normalized=normalize(next);history.push(clone(graph));trimHistory(history,undoLimit(mapChars));redo=[];graph=normalized;dirty=true;const cached=cache();const note=share?shareChanges(previous,normalized,source):'';render();message(`${status}${note}${cached?'':DRAFT_WARNING}`);return {ok:true,cached};}
+function commit(mutator,status,source='edit',{share=true,evidence={}}={}){
+  try{const previous=graph,next=clone(graph);mutator(next);const normalized=normalize(next);history.push(clone(graph));trimHistory(history,undoLimit(mapChars));redo=[];graph=normalized;dirty=true;const cached=cache();const note=share?shareChanges(previous,normalized,source,evidence):'';render();message(`${status}${note}${cached?'':DRAFT_WARNING}`);return {ok:true,cached};}
   catch(error){message(error.message);return {ok:false,cached:false};}
 }
 function replace(next,status){
@@ -155,7 +159,7 @@ function render(){
   $('layout-summary').textContent=isHelixMap(graph)?'Height: helix level (longest prerequisite chain, not difficulty) · Around: course':graph.nodes.some(n=>n.layoutMode==='vortex')?'Upward: reference level · Around: domain · Proficiency is separate':'Foundations below. Links above.';
   viewer?.path(pathState()?.remaining??null,false);viewer?.setGraph(graph,selected);viewer?.setEdit(editing);
   renderLearner();renderPathCard();if(planOpen)renderPlanView();
-  lessonIndex.load(graph);absorbEmbedded();
+  lessonIndex.load(graph);absorbEmbedded();checkIndex.load(graph)?.then(()=>render());   // null unless the map key changed
   renderLegend();renderList();inspect();renderShared();if($('details-dialog').open)fillDetails();if($('chain-dialog').open)fillChain();document.querySelectorAll('[data-edit]').forEach(button=>button.disabled=!editing);
   $('undo').disabled=!editing||!history.length;$('redo').disabled=!editing||!redo.length;
 }
@@ -165,7 +169,8 @@ function learner(){return learnerState(graph,activeTarget(graph,safeStorage));}
 function flyTo(id){selected=id;render();viewer?.fly(id);}
 function renderLearner(){
   const state=learner();
-  renderHud($('hud'),{graph,state,palette:palette(),reviewCount:reviewLeft(safeStorage,graph),el,actions:{
+  renderHud($('hud'),{graph,state,palette:palette(),reviewCount:reviewLeft(safeStorage,graph),readyCount:checkIndex.readyCount(graph),el,actions:{
+    openReady:()=>{const n=graph.nodes.find(n=>n.proficiency80!==true&&checkable(n)&&checkIndex.state(graph,n).status.status==='ready');if(n)flyTo(n.id);},
     setTarget:id=>{storeTarget(safeStorage,graph,id);render();message(`Working toward ${graph.nodes.find(n=>n.id===id)?.name}.`);},
     select:flyTo,openReview:()=>review.open(),pathTo:id=>setPath(id)}});
   viewer?.frontier(state.frontier);viewer?.target(state.target);viewer?.keep(state.next.map(x=>x.node.id));
@@ -568,7 +573,11 @@ function proficiencyControls(node){
   const group=el('div',{class:'proficiency-controls'},el('h3',{text:'At least 80% proficient?'}),el('p',{class:'edge-note',text:'Your judgment only. No tests or automatic scoring.'}));
   const row=el('div',{class:'button-row'});
   for(const [label,value]of [['Yes',true],['No',false],['Clear',null]]){
-    const b=el('button',{text:label,class:node.proficiency80===value?'chosen':'',onclick:()=>commit(next=>{next.nodes.find(n=>n.id===node.id).proficiency80=value;},'Proficiency updated.','console')});
+    // A plain Yes still works without checks, after one confirmation when no check has passed.
+    const set=()=>commit(next=>{next.nodes.find(n=>n.id===node.id).proficiency80=value;},'Proficiency updated.','console');
+    const b=el('button',{text:label,class:node.proficiency80===value?'chosen':'',onclick:async()=>{
+      if(value===true&&node.proficiency80!==true&&checkable(node)&&!checkIndex.state(graph,node).status.passes&&!await askConfirm('No passing check on record. Mark proficient anyway?'))return;
+      set();}});
     b.setAttribute('aria-pressed',String(node.proficiency80===value));row.append(b);
   }
   group.append(row);
@@ -692,6 +701,43 @@ function refreshLessonStatus(){
   if(!window.desktop?.lessons)return Promise.resolve(null);
   return window.desktop.lessons.status().then(next=>{const changed=JSON.stringify(next?.availability)!==JSON.stringify(lessonStatus?.availability)||next?.settings?.model!==lessonStatus?.settings?.model;lessonStatus=next;if(changed)render();return next;},()=>null);
 }
+// Whether a Proficiency Check can be taken now (key, connection, the shared budget), and its settings.
+let checkStatus=null;
+function refreshCheckStatus(){
+  if(!window.desktop?.checks)return Promise.resolve(null);
+  return window.desktop.checks.status().then(next=>{const changed=JSON.stringify(next?.availability)!==JSON.stringify(checkStatus?.availability);checkStatus=next;if(changed)render();return next;},()=>null);
+}
+function checkAvailability(){
+  if(!window.desktop?.checks)return {ok:false,reason:'Proficiency Checks run in the desktop app.'};
+  return checkStatus?.availability||{ok:false,reason:'Checking whether a check can be taken…'};
+}
+// The starting checklist of a hands-on skill comes from its lesson (loaded once, then cached).
+const demoCache=new Map();
+function demoItemsFor(n){
+  const k=`${lessonKey(graph)}|${n.id}`;
+  if(!demoCache.has(k)){demoCache.set(k,null);lessonIndex.getLesson(graph,n).then(l=>{demoCache.set(k,demonstrationItems(n,l));render();},()=>{demoCache.set(k,demonstrationItems(n,null));render();});}
+  return demoCache.get(k)||demonstrationItems(n,null);
+}
+function checkCardState(n){
+  if(!checkable(n))return null;
+  const s=checkIndex.state(graph,n),st=s.status.status;
+  const items=s.handsOn?(s.demonstration?.items||demoItemsFor(n)):null;
+  const show=n.proficiency80!==true&&(st==='ready'||st==='needs-demonstration');
+  return {badge:checkBadge(s.status),available:checkAvailability(),attempts:s.attempts,state:s,
+    mark:{show,enabled:st==='ready',reason:st==='ready'?`${s.status.counted} passing checks on different days support it. Only this click marks the skill proficient.`:'The checks cover knowledge only. Tick every demonstration item first.'},
+    demo:items?{items,done:items.filter(i=>i.done).length,total:items.length}:null};
+}
+// Mark proficient: the learner's own click, allowed once the checks (and any demonstration) are in.
+// The Yes goes through the normal commit path, with the passing checks recorded as its evidence.
+function markProficient(n){
+  const s=checkIndex.state(graph,n).status;if(s.status!=='ready')return;
+  commit(next=>{next.nodes.find(x=>x.id===n.id).proficiency80=true;},`Marked ${n.name} proficient, with ${s.evidenceAttemptIds.length} passing checks as evidence.`,'check',{evidence:{[n.id]:s.evidenceAttemptIds}});
+}
+async function toggleDemo(n,itemId,done){
+  const s=checkIndex.state(graph,n),items=(s.demonstration?.items||demoItemsFor(n)).map(i=>i.id===itemId?{...i,done}:i);
+  try{await window.desktop.checks.setDemonstration(lessonKey(graph),n.id,items);}catch(error){message(error.message);}
+  await checkIndex.invalidate(graph);render();
+}
 function lessonGeneration(){
   if(!window.desktop?.lessons)return {ok:false,reason:'Lessons are generated in the desktop app.'};
   return lessonStatus?.availability||{ok:false,reason:'Checking whether lessons can be generated…'};
@@ -701,10 +747,11 @@ const codeCache=new WeakMap();
 function codesFor(g){if(!codeCache.has(g))codeCache.set(g,skillCodes(g));return codeCache.get(g);}
 function skillCard(n,extra=[],{inDialog=false}={}){
   const state=learner();
-  return renderSkillCard(graph,n,{code:codesFor(graph).get(n.id),learner:state,lessonState:lessonIndex.state(graph,n),generation:lessonGeneration(),palette:palette(),el,extra,
+  return renderSkillCard(graph,n,{code:codesFor(graph).get(n.id),learner:state,lessonState:lessonIndex.state(graph,n),generation:lessonGeneration(),check:checkCardState(n),palette:palette(),el,extra,
     colors:{yes:PROFICIENCY_COLORS.yes,no:PROFICIENCY_COLORS.no,unset:PROFICIENCY_COLORS.unset,ready:FRONTIER_GLOW},
     actions:{select:id=>{selected=id;render();viewer?.focus(id);},path:id=>setPath(id),fly:id=>viewer?.fly(id),openDetails:inDialog?null:openDetails,
-      openLesson:()=>lessonUI.open(n.id),generate:()=>lessonUI.generate(n.id),regenerate:()=>lessonUI.regenerate(n.id)}});
+      openLesson:()=>lessonUI.open(n.id),generate:()=>lessonUI.generate(n.id),regenerate:()=>lessonUI.regenerate(n.id),
+      check:()=>checkUI.start(n.id),checkHistory:()=>checkUI.history(n.id),markProficient:()=>markProficient(n),toggleDemo:(id,done)=>toggleDemo(n,id,done)}});
 }
 function fillDetails(){
   const node=graph.nodes.find(n=>n.id===selected);if(!node){closeDetails();return;}
@@ -734,8 +781,15 @@ const lessonUI=createLessonUI({bridge:window.desktop?.lessons,index:lessonIndex,
   getGraph:()=>graph,getLearner:learner,getStatus:()=>lessonStatus,onChanged:()=>{refreshLessonStatus();render();},beforeOpen:()=>{stopPanning();closeDetailsKeepSelection();}});
 $('lesson-close').onclick=()=>lessonUI.close();
 $('lesson-dialog').addEventListener('close',()=>{$('canvas').focus();});
-window.desktop?.guide?.onStatus(()=>refreshLessonStatus());
-refreshLessonStatus();
+window.desktop?.guide?.onStatus(()=>{refreshLessonStatus();refreshCheckStatus();});
+refreshLessonStatus();refreshCheckStatus();
+// The Proficiency Check view (src/check-ui.js): questions without their key, then the graded result.
+const checkUI=createCheckUI({bridge:window.desktop?.checks,el,dialog:$('check-dialog'),title:$('check-title'),body:$('check-body'),
+  getGraph:()=>graph,getLearner:learner,getStatus:()=>checkStatus,getLessonProfile:()=>lessonStatus?.settings?.learnerProfile,
+  getCheckState:n=>checkBadge(checkIndex.state(graph,n).status).label.toLowerCase(),
+  onChanged:async()=>{await checkIndex.invalidate(graph);refreshCheckStatus();refreshLessonStatus();render();},beforeOpen:()=>{stopPanning();closeDetailsKeepSelection();}});
+$('check-close').onclick=()=>checkUI.close();
+$('check-dialog').addEventListener('close',()=>{$('canvas').focus();});
 // File ▸ Lessons…: settings, usage, the pre-generate queue and export/import (src/lesson-settings.js).
 const lessonQueue=createLessonQueue({generate:id=>lessonUI.generateQuietly(id),cancel:()=>lessonUI.cancelQuiet(),onChange:()=>{if($('lessons-dialog').open)lessonSettings.render();}});
 const lessonSettings=createLessonSettings({bridge:window.desktop?.lessons,dialog:$('lessons-dialog'),body:$('lessons-body'),el,getStatus:()=>lessonStatus,queue:lessonQueue,
@@ -754,15 +808,20 @@ const review=createReviewDialog({dialog:$('review-dialog'),opener:$('mark-profic
   show:id=>{if(!id)return;selected=id;render();viewer?.focus(id);},
   onOpen:()=>{stopPanning();listActivation.reset();closeDetails();},
   // The skill's cached lesson practice, so the same questions come back in every review.
-  practiceFor:node=>lessonIndex.getLesson(graph,node).then(practiceItems),
-  renderPractice:items=>el('details',{class:'review-practice',id:'review-practice'},el('summary',{text:`Practice from your lesson (${items.length})`}),
-    ...items.slice(0,4).map(item=>revealBlock(el,{question:el('div',{},renderMarkdown(el,item.question)),answer:item.answer},text=>renderMarkdown(el,text))),
-    el('p',{class:'edge-note',text:'For your own check only. Nothing here answers the question below.'}))});
+  practiceFor:node=>Promise.all([lessonIndex.getLesson(graph,node).then(practiceItems),window.desktop?.checks?checkable(node)?window.desktop.checks.reviewItems(lessonKey(graph),node.id).catch(()=>[]):[]:[]]).then(([lesson,missed])=>[...missed,...lesson]),
+  missedIds:()=>checkIndex.missedIds(graph),
+  // Missed check questions first (open, so they are seen), then the lesson's own practice.
+  renderPractice:items=>{
+    const block=(list,id,title,open)=>list.length?el('details',{class:'review-practice',id,open},el('summary',{text:`${title} (${list.length})`}),
+      ...list.slice(0,4).map(item=>revealBlock(el,{question:el('div',{},renderMarkdown(el,item.question)),answer:item.answer},text=>renderMarkdown(el,text)))):null;
+    return el('div',{},block(items.filter(i=>i.source==='check'),'review-missed-checks','Missed in your Proficiency Checks',true),block(items.filter(i=>i.source!=='check'),'review-practice','Practice from your lesson',false),
+      el('p',{class:'edge-note',text:'For your own check only. Nothing here answers the question below.'}));}});
 $('mark-proficiency').onclick=()=>review.open();
 // File ▸ Settings…: Appearance and Developer (src/settings-dialog.js).
 // The 3D view follows the appearance: theme, motion and (Cyberpunk only, default off) bloom.
 function applyViewerAppearance(a=readAppearance(safeStorage)){viewer?.setTheme(a.theme,{motion:motionAllowed(a)});viewer?.setBloom(a.bloom);}
-const settingsDialog=createSettingsDialog({dialog:$('settings-dialog'),body:$('settings-body'),el,storage:safeStorage,onStyleGuide:()=>openStyleGuide(),onChange:a=>{applyViewerAppearance(a);render();}});
+const settingsDialog=createSettingsDialog({dialog:$('settings-dialog'),body:$('settings-body'),el,storage:safeStorage,onStyleGuide:()=>openStyleGuide(),onChange:a=>{applyViewerAppearance(a);render();},
+  checks:window.desktop?.checks?{bridge:window.desktop.checks,getStatus:()=>checkStatus,refresh:async()=>{await refreshCheckStatus();await checkIndex.invalidate(graph);render();}}:null});
 applyViewerAppearance();
 $('settings-open').onclick=()=>{setMenu('file-menu','file-menu-items',false);settingsDialog.open();};
 $('settings-close').onclick=()=>settingsDialog.close();

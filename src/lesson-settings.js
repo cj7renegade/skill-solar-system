@@ -5,7 +5,7 @@ import { modelName } from './lesson-ui.js';
 import { DEFAULT_BATCH } from './lesson-queue.js';
 
 const money = n => `$${Number(n || 0).toFixed(2)}`;
-export const usageText = s => `This month: ${s.usage.lessons} ${s.usage.lessons === 1 ? 'lesson' : 'lessons'} · ${s.usage.tokensIn.toLocaleString('en')} tokens in, ${s.usage.tokensOut.toLocaleString('en')} out · about ${money(s.usage.cost)} of your ${money(s.settings.monthlyCap)} cap`;
+export const usageText = s => `This month: ${s.usage.lessons} ${s.usage.lessons === 1 ? 'lesson' : 'lessons'} · ${s.usage.checks || 0} Proficiency ${(s.usage.checks || 0) === 1 ? 'Check' : 'Checks'} · ${s.usage.tokensIn.toLocaleString('en')} tokens in, ${s.usage.tokensOut.toLocaleString('en')} out · about ${money(s.usage.cost)} of your ${money(s.settings.monthlyCap)} cap (shared by lessons and checks)`;
 
 export function createLessonSettings({ bridge, dialog, body, el, getStatus, refresh, queue, candidates }) {
   const note = el('p', { class: 'edge-note', id: 'lessons-message', role: 'status' });
@@ -28,7 +28,7 @@ export function createLessonSettings({ bridge, dialog, body, el, getStatus, refr
       el('label', { class: 'field' }, document.createTextNode('Model'), model),
       el('label', { class: 'field' }, document.createTextNode('Learner profile (sent with each lesson request)'), profile),
       el('div', { class: 'button-row' }, el('button', { id: 'lessons-save-profile', text: 'Save profile', onclick: () => apply({ learnerProfile: profile.value }) })),
-      el('label', { class: 'field' }, document.createTextNode('Monthly spending cap for lessons (US$)'), cap),
+      el('label', { class: 'field' }, document.createTextNode('Monthly spending cap for lessons and Proficiency Checks (US$)'), cap),
       el('div', { class: 'button-row' }, el('button', { id: 'lessons-save-cap', text: 'Save cap', onclick: () => apply({ monthlyCap: Number(cap.value) }) })),
       el('label', { class: 'guide-check' }, ask, document.createTextNode(' Ask before generating')),
       el('h3', { text: 'Usage' }),
