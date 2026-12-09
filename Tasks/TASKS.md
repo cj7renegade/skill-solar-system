@@ -16,7 +16,7 @@ mostly by the app, saved with the skill. Evidence only: it never sets proficienc
 Plan: `docs/proficiency-check-plan.md`.
 
 - [x] Plan written after reading the code and the docs
-- [ ] Phase 1: check store (attempts per node, status helpers, export/import with lessons)
+- [x] Phase 1: check store (attempts per node, status helpers, export/import with lessons)
 - [ ] Phase 2: generation in the main process (context, schema, validation, answer-key check, retry)
 - [ ] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
 - [ ] Phase 4: card button and badge, check view, results, flag, abandon
