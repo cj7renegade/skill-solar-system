@@ -36,7 +36,22 @@ if (process.env.SSS_GUIDE_FAKE === '1') {
       // problem. The scripted lesson is tests/fixtures/ai-lesson.json; the check agrees with its key.
       const format = params.output_config?.format?.schema;
       const lesson = () => JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures', 'ai-lesson.json'), 'utf8'));
-      if (format?.properties?.answers) {
+      // Proficiency Checks: the scripted check (SSS_CHECK_FIXTURE, else tests/fixtures/check-quant.json),
+      // the independent key re-solve (agrees with the key), and short-answer grades (an answer of 40
+      // characters or more meets the rubric; a shorter one matches no points).
+      // SSS_CHECK_FIXTURE may list several files (path.delimiter): each new check takes the next one,
+      // so a retake has new questions. The last one is used from then on.
+      const fixtures = (process.env.SSS_CHECK_FIXTURE || path.join(__dirname, 'fixtures', 'check-quant.json')).split(path.delimiter);
+      const counter = path.join(dir, 'check-count.txt'), made = () => { try { return Number(fs.readFileSync(counter, 'utf8')) || 0; } catch { return 0; } };
+      const check = () => JSON.parse(fs.readFileSync(fixtures[Math.min(Math.max(made() - 1, 0), fixtures.length - 1)], 'utf8'));
+      if (format?.properties?.questions) { fs.writeFileSync(counter, String(made() + 1)); content = [{ type: 'text', text: JSON.stringify(check()) }]; }
+      else if (format?.properties?.answers?.items?.properties?.value) {
+        const problems = JSON.parse(params.messages[0].content.split('<problems>')[1].split('</problems>')[0]), key = new Map(check().questions.map(q => [q.id, q]));
+        content = [{ type: 'text', text: JSON.stringify({ answers: problems.map(p => ({ id: p.id, value: key.get(p.id)?.answer ?? null, unit: key.get(p.id)?.unit ?? null })) }) }];
+      } else if (format?.properties?.results) {
+        const answers = JSON.parse(params.messages[0].content.split('<answers>')[1].split('</answers>')[0]);
+        content = [{ type: 'text', text: JSON.stringify({ results: answers.map(a => { const ok = a.learnerAnswer.trim().length >= 40; return { id: a.id, correct: ok, pointsMatched: ok ? a.rubric.required : 0, feedback: ok ? 'Covers the key points of the rubric.' : 'Too brief: it does not state the key points.' }; }) }) }];
+      } else if (format?.properties?.answers) {
         const problems = JSON.parse(params.messages[0].content.split('<problems>')[1].split('</problems>')[0]);
         const key = new Map([...lesson().guidedPractice, ...lesson().independentPractice].map(p => [p.id, p]));
         content = [{ type: 'text', text: JSON.stringify({ answers: problems.map(p => ({ id: p.id, answer: key.get(p.id).answer, finalValue: key.get(p.id).finalValue, unit: key.get(p.id).unit })) }) }];

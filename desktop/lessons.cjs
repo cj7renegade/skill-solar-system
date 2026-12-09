@@ -31,7 +31,7 @@ function createLessons({ dir, guide = null, SDK = null, now = () => new Date(), 
   const settingsFile = path.join(dir, 'lessons-settings.json'), usageFile = path.join(dir, 'lessons-usage.json');
   let settings = { ...DEFAULTS }, usage = null;
   const jobs = new Map();
-  const freshUsage = () => ({ month: month(now()), lessons: 0, requests: 0, tokensIn: 0, tokensOut: 0, cost: 0 });
+  const freshUsage = () => ({ month: month(now()), lessons: 0, checks: 0, requests: 0, tokensIn: 0, tokensOut: 0, cost: 0 });
   const readJson = async (file, fallback) => { try { return { ...fallback, ...JSON.parse(await fs.readFile(file, 'utf8')) }; } catch { return fallback; } };
   const ready = (async () => { settings = await readJson(settingsFile, settings); usage = await readJson(usageFile, freshUsage()); })();
   const currentUsage = () => { if (!usage || usage.month !== month(now())) usage = freshUsage(); return usage; };
@@ -148,7 +148,17 @@ function createLessons({ dir, guide = null, SDK = null, now = () => new Date(), 
     return result;
   }
 
-  return { store, get: store.get, list: store.list, absorb, availability, status, setSettings, generate, cancel, review, exportZip, importZip, ready };
+  // Proficiency Checks share this month's usage and the same cap (desktop/checks.cjs).
+  async function addUsage({ checks = 0, requests = 0, tokensIn = 0, tokensOut = 0, cost = 0 }) {
+    await ready;
+    const u = currentUsage();
+    Object.assign(u, { checks: (u.checks || 0) + checks, requests: u.requests + requests, tokensIn: u.tokensIn + tokensIn, tokensOut: u.tokensOut + tokensOut, cost: u.cost + cost });
+    await writeFileAtomic(usageFile, JSON.stringify(u, null, 2)).catch(() => {});
+    return { ...u };
+  }
+  const budget = () => ({ cost: currentUsage().cost, cap: settings.monthlyCap, reached: currentUsage().cost >= settings.monthlyCap });
+
+  return { store, get: store.get, list: store.list, absorb, availability, status, setSettings, generate, cancel, review, exportZip, importZip, addUsage, budget, ready };
 }
 
 module.exports = { createLessons, costOf, DEFAULTS };

@@ -1,0 +1,127 @@
+// Electron checks for Proficiency Checks with a scripted Claude client (tests/electron-launcher.cjs:
+// no request leaves the computer). The card's Proficiency Check button and badge; milestones have
+// none; the check view with every question on one page and no key anywhere in the page before
+// submitting; grading and results grouped by objective; flagging a key; abandoning; offline with
+// past checks still open. Screenshots go to docs/screenshots/proficiency-check/.
+//
+//   node tests/checks-e2e.mjs            (SSS_CHECK_FIXTURE may name real question sets to show)
+import { writeFileSync, readFileSync, mkdirSync, mkdtempSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { launchApp, checker, sleep } from './e2e-harness.mjs';
+
+const { check } = checker();
+const ROOT = path.resolve(import.meta.dirname, '..'), SHOTS = path.join(ROOT, 'docs', 'screenshots', 'proficiency-check');
+mkdirSync(SHOTS, { recursive: true });
+const node = (id, name, extra = {}) => ({ id, name, domain: 'Electronics', description: `About ${name}.`, pinned: false, position: [0, 0, 0], proficiency80: null, ...extra });
+const map = {
+  schemaVersion: 1, title: 'Checks test map', metadata: { atlasFamily: 'checks-test-v1' },
+  nodes: [
+    node('v', 'Voltage basics', { proficiency80: true, position: [-30, 0, 0] }), node('i', 'Current basics', { proficiency80: true, position: [30, 0, 0] }),
+    node('ohm', 'Ohm\'s law', { position: [0, 20, 0], courseCode: 'ELX', helixType: 'QUANT', helixPractice: 'hands-on', helixTier: 'Core', description: 'Relate voltage, current and resistance, and measure them safely on a bench.' }),
+    node('ms', 'First circuit milestone', { nodeKind: 'milestone', position: [0, 45, 0] })
+  ],
+  edges: [{ source: 'v', target: 'ohm', type: 'prerequisite' }, { source: 'i', target: 'ohm', type: 'prerequisite' }, { source: 'ohm', target: 'ms', type: 'prerequisite' }]
+};
+// Retakes get new stems (a repeated set is refused): fixtures 2 and 3 are the same keys, reworded.
+const dir = mkdtempSync(path.join(tmpdir(), 'sss-checks-e2e-'));
+const base = JSON.parse(readFileSync(path.join(ROOT, 'tests', 'fixtures', 'check-quant.json'), 'utf8'));
+const variant = n => { const f = structuredClone(base); f.questions.forEach((q, i) => { q.prompt = `Retake ${n}, item ${i + 1}: zz${n}a${i} zz${n}b${i} zz${n}c${i} zz${n}d${i}?`; }); return f; };
+const files = [path.join(ROOT, 'tests', 'fixtures', 'check-quant.json'), ...[2, 3, 4].map(n => { const f = path.join(dir, `check-${n}.json`); writeFileSync(f, JSON.stringify(variant(n))); return f; })];
+const app = await launchApp('sss-checks-', { dir, env: { SSS_GUIDE_FAKE: '1', ANTHROPIC_API_KEY: `sk-ant-api03-${'k'.repeat(40)}`, SSS_CHECK_FIXTURE: process.env.SSS_CHECK_FIXTURE || files.join(path.delimiter) } });
+try {
+  const { evaluate, click, open, waitFor, pageErrors, dialogs, send } = app;
+  const shot = async name => { await sleep(500); const { data } = await send('Page.captureScreenshot', { format: 'png' }); writeFileSync(path.join(SHOTS, name), Buffer.from(data, 'base64')); console.log(`  screenshot ${name}`); };
+  const file = path.join(app.dir, 'Checks-Test.json');
+  writeFileSync(file, JSON.stringify(map, null, 2));
+  await open(file);
+  const answers = () => evaluate(`JSON.stringify(JSON.parse(localStorage.getItem('skill-solar-system-v1')).nodes.map(n=>[n.id,n.proficiency80]))`);
+  const before = await answers();
+  const select = async name => { await evaluate(`[...document.querySelectorAll('.node-item')].find(b=>b.textContent===${JSON.stringify(name)}).click()`); await sleep(400); };
+  const card = () => evaluate(`({button:document.getElementById('check-start')?.textContent||null,disabled:document.getElementById('check-start')?.disabled,title:document.getElementById('check-start')?.title,badge:document.getElementById('check-badge')?.textContent||null,history:document.getElementById('check-history')?.textContent||null,mark:document.getElementById('check-mark')?.textContent||null,markDisabled:document.getElementById('check-mark')?.disabled})`);
+  await waitFor(`document.getElementById('guide-state').dataset.state==='online'`);
+
+  await select('First circuit milestone');
+  check('milestones and checkpoints have no Proficiency Check button', (await card()).button === null);
+  await select('Ohm\'s law');
+  let c = await card();
+  check('a skill card: Proficiency Check next to the lesson button, enabled, badge Not checked, no past checks', c.button === 'Proficiency Check' && !c.disabled && c.badge === 'Not checked' && !c.history, JSON.stringify(c));
+  check('the button sits in the lesson row, next to Generate lesson', await evaluate(`document.getElementById('check-start').parentElement===document.getElementById('lesson-primary').parentElement`));
+  check('with no lesson yet, the button says the check uses the description only', /No lesson yet/.test(c.title));
+  await shot('01-card-not-checked.png');
+
+  const shown = dialogs.length;
+  await click('#check-start', 30);
+  check('Ask before generating: the confirmation names both models, the wait and that it never marks proficiency', dialogs.length === shown + 1 && /Claude Haiku 5\.5 writes it.*20–60 seconds.*Claude Sonnet 5\.5 grades.*never marks proficiency/s.test(dialogs.at(-1)), dialogs.at(-1));
+  check('a generating view with progress, a clock and Cancel appears', await evaluate(`!!document.getElementById('check-generating')&&!!document.getElementById('check-cancel')&&!!document.querySelector('#check-generating .cp-seg')`));
+  await waitFor(`!!document.getElementById('check-quiz')`, 20000);
+  const quiz = await evaluate(`({n:document.querySelectorAll('#check-quiz .check-question').length,submit:document.getElementById('check-submit').disabled,noLesson:!!document.getElementById('check-no-lesson'),handsOn:document.getElementById('check-hands-on')?.textContent,radios:document.querySelectorAll('#check-quiz input[type=radio]').length,numbers:document.querySelectorAll('#check-quiz .check-number').length,areas:document.querySelectorAll('#check-quiz textarea').length,dk:document.querySelectorAll('#check-quiz .check-dontknow input').length})`);
+  check('all 10 questions on one page: radios, number and unit fields, text areas, I don\'t know on each', quiz.n === 10 && quiz.radios === 12 && quiz.numbers === 5 && quiz.areas === 2 && quiz.dk === 10, JSON.stringify(quiz));
+  check('Submit starts disabled', quiz.submit === true);
+  check('no lesson: the note says the check uses the skill description only', quiz.noLesson);
+  check('hands-on: the check says it covers knowledge only', /knowledge only.*demonstration checklist/.test(quiz.handsOn || ''));
+  const secrets = base.questions.flatMap(q => [q.explanation, q.solution, q.modelAnswer, q.checkExpression, ...(q.rubric?.points || [])]).filter(Boolean);
+  const page = await evaluate(`document.documentElement.outerHTML`);
+  check('no answer key, explanation, solution, expression or rubric anywhere in the page before submitting', secrets.every(s => !page.includes(s)), secrets.filter(s => page.includes(s)).join(' | '));
+
+  // Answers: 7 right (q2 wrong, q8 "I don't know", q10 too brief).
+  const set = (sel, value) => evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.value=${JSON.stringify(value)};e.dispatchEvent(new Event('input'));})()`);
+  const pick = sel => evaluate(`(()=>{const e=document.querySelector(${JSON.stringify(sel)});e.checked=true;e.dispatchEvent(new Event('change'));})()`);
+  await pick('#check-q1-2'); await pick('#check-q2-0'); await pick('#check-q3-1');
+  await set('#check-q4-value', '3'); await set('#check-q5-value', '0.02'); await set('#check-q5-unit', 'A'); await set('#check-q6-value', '5.5e-1'); await set('#check-q7-value', '0.65 kΩ');
+  check('Submit stays disabled until every question has an answer', await evaluate(`document.getElementById('check-submit').disabled`));
+  await pick('#check-q8-dontknow');
+  await set('#check-q9-text', 'In series so all the current flows through it, and near the battery so the whole wiring run after it is protected from a short.');
+  await set('#check-q10-text', 'It goes up.');
+  check('Submit is enabled once every question is answered or marked I don\'t know', await evaluate(`!document.getElementById('check-submit').disabled && document.getElementById('check-left').textContent==='10 of 10 answered'`));
+  check('I don\'t know disables that question\'s input', await evaluate(`document.getElementById('check-q8-value').disabled`));
+  await evaluate(`document.getElementById('check-body').scrollTop=0`); await shot('02-check-view.png');
+  await click('#check-submit', 50);
+  await waitFor(`!!document.getElementById('check-result')`, 20000);
+  const res = await evaluate(`({score:document.getElementById('check-score').textContent,pass:document.getElementById('check-pass').textContent,handsOn:document.getElementById('check-hands-on-result')?.textContent,groups:[...document.querySelectorAll('.check-objective h3')].map(h=>h.textContent),right:document.querySelectorAll('.check-result-item.right').length,wrong:document.querySelectorAll('.check-result-item.wrong').length,unit:document.querySelector('#check-result-q7 .check-key')?.textContent,feedback:document.querySelector('#check-result-q10 .check-feedback')?.textContent})`);
+  check('results: score 7 / 10, not yet a pass at 80%', res.score === '7 / 10' && res.pass === 'Not yet a pass (80% needed)', JSON.stringify(res));
+  check('results are grouped by lesson objective', JSON.stringify(res.groups) === JSON.stringify(['Relate V, I and R.', 'Measure safely.']), JSON.stringify(res.groups));
+  check('each question shows right or wrong, with the correct answer and the grader feedback', res.right === 7 && res.wrong === 3 && /650 Ω/.test(res.unit) && /Too brief/.test(res.feedback), JSON.stringify(res));
+  check('a unit typed after the number (0.65 kΩ) is converted and accepted', await evaluate(`document.getElementById('check-result-q7').classList.contains('right')`));
+  check('hands-on: the results say the check covers knowledge only and the demonstration checklist is still needed', /knowledge only\. Complete the demonstration checklist to mark proficient/.test(res.handsOn || ''));
+  await shot('03-results.png');
+  await click('#check-flag-q10', 100);
+  await evaluate(`(()=>{const t=document.querySelector('#check-result-q10 textarea');t.value='The rubric asks for points the question does not.';})()`);
+  await evaluate(`document.querySelector('#check-result-q10 .check-flag-save').click()`);
+  await waitFor(`/after 1 flagged/.test(document.getElementById('check-score')?.textContent||'')`);
+  check('flagging a key shows both scores: adjusted 7 / 9 and the original 7 / 10', /^7 \/ 9 after 1 flagged question \(original score 7 \/ 10\)$/.test(await evaluate(`document.getElementById('check-score').textContent`)));
+  await shot('04-results-flagged.png');
+  await click('#check-done', 300);
+  c = await card();
+  check('the card badge shows the last check and a Past checks link', c.badge === 'Last check: 7/9' && c.history === 'Past checks (1)', JSON.stringify(c));
+  await shot('05-card-last-check.png');
+
+  // Abandon: closing an open check saves it as abandoned, with no score.
+  await click('#check-start', 30);
+  await waitFor(`!!document.getElementById('check-quiz')`, 20000);
+  await click('#check-close', 400);
+  await waitFor(`document.getElementById('check-history')?.textContent==='Past checks (2)'`);
+  c = await card();
+  check('closing an open check saves it as abandoned: two past checks, the badge unchanged', c.badge === 'Last check: 7/9', JSON.stringify(c));
+
+  // Offline: the button is disabled with the reason as its tooltip; past checks still open.
+  writeFileSync(path.join(app.dir, 'guide-net.json'), JSON.stringify({ up: false }));
+  await click('#guide-button', 300);
+  await evaluate(`document.getElementById('guide-input').value='hi';0`); await click('#guide-send', 100);
+  await waitFor(`document.getElementById('guide-state').dataset.state==='disconnected'`);
+  await click('#guide-close', 200);
+  await select('Voltage basics'); await select('Ohm\'s law');
+  c = await card();
+  check('offline: Proficiency Check is disabled, with the reason as its tooltip', c.disabled === true && /^Offline/.test(c.title), JSON.stringify(c));
+  await shot('06-card-offline.png');
+  await click('#check-history', 500);
+  check('offline: past checks still open, newest first, with the abandoned one marked', await evaluate(`[...document.querySelectorAll('.check-history-list li')].map(l=>l.textContent).join('|')`).then(t => /Abandoned · no score.*7\/9 \(adjusted\) · not a pass/.test(t)));
+  await evaluate(`document.querySelector('.check-history-list button').click()`); await sleep(300);
+  check('offline: a past result opens in full', await evaluate(`document.getElementById('check-score')?.textContent`) === '7 / 9 after 1 flagged question (original score 7 / 10)');
+  await shot('07-history-offline.png');
+  await click('#check-close', 200);
+  writeFileSync(path.join(app.dir, 'guide-net.json'), JSON.stringify({ up: true }));
+
+  check('no answer changed: proficiency is exactly as it was', await answers() === before);
+  check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
+} finally { app.close(); }

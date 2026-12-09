@@ -31,11 +31,15 @@ import { readAppearance, applyAppearance, motionAllowed } from './theme/appearan
 import { createSettingsDialog } from './settings-dialog.js';
 import { askConfirm, askDanger } from './theme/confirm.js';
 import { skillCodes } from './theme/readouts.js';
+import { createCheckIndex, checkBadge, checkable } from './checks.js';
+import { createCheckUI } from './check-ui.js';
 import { renderStyleGuide } from './theme/styleguide.js';
 
 const $=id=>document.getElementById(id), CACHE='skill-solar-system-v1';
 // Lessons live outside map files (src/lessons.js); every reader goes through lessonIndex.getLesson.
 const lessonIndex=createLessonIndex(window.desktop?.lessons);
+// Proficiency Check statuses per skill, kept by the main process outside map files (src/checks.js).
+const checkIndex=createCheckIndex(window.desktop?.checks);
 // The appearance (Classic or Cyberpunk HUD, glow, motion, atmosphere) is applied before anything draws.
 try{applyAppearance(document.documentElement,readAppearance(localStorage));}catch{}
 let graph=normalize(starter),selected=null,editing=false,dirty=false,history=[],redo=[],viewer,proficiencyOn=false,subjects=new Set();
@@ -155,7 +159,7 @@ function render(){
   $('layout-summary').textContent=isHelixMap(graph)?'Height: helix level (longest prerequisite chain, not difficulty) · Around: course':graph.nodes.some(n=>n.layoutMode==='vortex')?'Upward: reference level · Around: domain · Proficiency is separate':'Foundations below. Links above.';
   viewer?.path(pathState()?.remaining??null,false);viewer?.setGraph(graph,selected);viewer?.setEdit(editing);
   renderLearner();renderPathCard();if(planOpen)renderPlanView();
-  lessonIndex.load(graph);absorbEmbedded();
+  lessonIndex.load(graph);absorbEmbedded();checkIndex.load(graph)?.then(()=>render());   // null unless the map key changed
   renderLegend();renderList();inspect();renderShared();if($('details-dialog').open)fillDetails();if($('chain-dialog').open)fillChain();document.querySelectorAll('[data-edit]').forEach(button=>button.disabled=!editing);
   $('undo').disabled=!editing||!history.length;$('redo').disabled=!editing||!redo.length;
 }
@@ -692,6 +696,21 @@ function refreshLessonStatus(){
   if(!window.desktop?.lessons)return Promise.resolve(null);
   return window.desktop.lessons.status().then(next=>{const changed=JSON.stringify(next?.availability)!==JSON.stringify(lessonStatus?.availability)||next?.settings?.model!==lessonStatus?.settings?.model;lessonStatus=next;if(changed)render();return next;},()=>null);
 }
+// Whether a Proficiency Check can be taken now (key, connection, the shared budget), and its settings.
+let checkStatus=null;
+function refreshCheckStatus(){
+  if(!window.desktop?.checks)return Promise.resolve(null);
+  return window.desktop.checks.status().then(next=>{const changed=JSON.stringify(next?.availability)!==JSON.stringify(checkStatus?.availability);checkStatus=next;if(changed)render();return next;},()=>null);
+}
+function checkAvailability(){
+  if(!window.desktop?.checks)return {ok:false,reason:'Proficiency Checks run in the desktop app.'};
+  return checkStatus?.availability||{ok:false,reason:'Checking whether a check can be taken…'};
+}
+function checkCardState(n){
+  if(!checkable(n))return null;
+  const s=checkIndex.state(graph,n);
+  return {badge:checkBadge(s.status),available:checkAvailability(),attempts:s.attempts,state:s};
+}
 function lessonGeneration(){
   if(!window.desktop?.lessons)return {ok:false,reason:'Lessons are generated in the desktop app.'};
   return lessonStatus?.availability||{ok:false,reason:'Checking whether lessons can be generated…'};
@@ -701,10 +720,11 @@ const codeCache=new WeakMap();
 function codesFor(g){if(!codeCache.has(g))codeCache.set(g,skillCodes(g));return codeCache.get(g);}
 function skillCard(n,extra=[],{inDialog=false}={}){
   const state=learner();
-  return renderSkillCard(graph,n,{code:codesFor(graph).get(n.id),learner:state,lessonState:lessonIndex.state(graph,n),generation:lessonGeneration(),palette:palette(),el,extra,
+  return renderSkillCard(graph,n,{code:codesFor(graph).get(n.id),learner:state,lessonState:lessonIndex.state(graph,n),generation:lessonGeneration(),check:checkCardState(n),palette:palette(),el,extra,
     colors:{yes:PROFICIENCY_COLORS.yes,no:PROFICIENCY_COLORS.no,unset:PROFICIENCY_COLORS.unset,ready:FRONTIER_GLOW},
     actions:{select:id=>{selected=id;render();viewer?.focus(id);},path:id=>setPath(id),fly:id=>viewer?.fly(id),openDetails:inDialog?null:openDetails,
-      openLesson:()=>lessonUI.open(n.id),generate:()=>lessonUI.generate(n.id),regenerate:()=>lessonUI.regenerate(n.id)}});
+      openLesson:()=>lessonUI.open(n.id),generate:()=>lessonUI.generate(n.id),regenerate:()=>lessonUI.regenerate(n.id),
+      check:()=>checkUI.start(n.id),checkHistory:()=>checkUI.history(n.id)}});
 }
 function fillDetails(){
   const node=graph.nodes.find(n=>n.id===selected);if(!node){closeDetails();return;}
@@ -734,8 +754,15 @@ const lessonUI=createLessonUI({bridge:window.desktop?.lessons,index:lessonIndex,
   getGraph:()=>graph,getLearner:learner,getStatus:()=>lessonStatus,onChanged:()=>{refreshLessonStatus();render();},beforeOpen:()=>{stopPanning();closeDetailsKeepSelection();}});
 $('lesson-close').onclick=()=>lessonUI.close();
 $('lesson-dialog').addEventListener('close',()=>{$('canvas').focus();});
-window.desktop?.guide?.onStatus(()=>refreshLessonStatus());
-refreshLessonStatus();
+window.desktop?.guide?.onStatus(()=>{refreshLessonStatus();refreshCheckStatus();});
+refreshLessonStatus();refreshCheckStatus();
+// The Proficiency Check view (src/check-ui.js): questions without their key, then the graded result.
+const checkUI=createCheckUI({bridge:window.desktop?.checks,el,dialog:$('check-dialog'),title:$('check-title'),body:$('check-body'),
+  getGraph:()=>graph,getLearner:learner,getStatus:()=>checkStatus,getLessonProfile:()=>lessonStatus?.settings?.learnerProfile,
+  getCheckState:n=>checkBadge(checkIndex.state(graph,n).status).label.toLowerCase(),
+  onChanged:async()=>{await checkIndex.invalidate(graph);refreshCheckStatus();refreshLessonStatus();render();},beforeOpen:()=>{stopPanning();closeDetailsKeepSelection();}});
+$('check-close').onclick=()=>checkUI.close();
+$('check-dialog').addEventListener('close',()=>{$('canvas').focus();});
 // File ▸ Lessons…: settings, usage, the pre-generate queue and export/import (src/lesson-settings.js).
 const lessonQueue=createLessonQueue({generate:id=>lessonUI.generateQuietly(id),cancel:()=>lessonUI.cancelQuiet(),onChange:()=>{if($('lessons-dialog').open)lessonSettings.render();}});
 const lessonSettings=createLessonSettings({bridge:window.desktop?.lessons,dialog:$('lessons-dialog'),body:$('lessons-body'),el,getStatus:()=>lessonStatus,queue:lessonQueue,
