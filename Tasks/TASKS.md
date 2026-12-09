@@ -9,6 +9,22 @@ goals … with Claude in the desktop app and bring back the hierarchies soon."*
 The previous queue (core lessons, step 7) is preserved in Git: merged in PRs #24 and #25, its final
 queue file at `63426b9`.
 
+## In progress: Proficiency Check (branch `proficiency-check`, not pushed)
+
+JC's brief of 2026-12-08: a 10-question check per skill, written by a low-cost Claude model, graded
+mostly by the app, saved with the skill. Evidence only: it never sets proficiency.
+Plan: `docs/proficiency-check-plan.md`.
+
+- [x] Plan written after reading the code and the docs
+- [ ] Phase 1: check store (attempts per node, status helpers, export/import with lessons)
+- [ ] Phase 2: generation in the main process (context, schema, validation, answer-key check, retry)
+- [ ] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
+- [ ] Phase 4: card button and badge, check view, results, flag, abandon
+- [ ] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
+- [ ] Phase 6: Settings ▸ Proficiency Check, usage and cap
+- [ ] Verification: unit tests, mocked integration test, real run on 3 skills, screenshots, data unchanged
+- [ ] JC: decide default models, pass threshold, required passes, question mix
+
 ## In progress: Cyberpunk HUD theme (branch `cyberpunk-theme`, not pushed)
 
 JC's brief of 2026-11-06: a Cyberpunk HUD visual theme built as a design system (tokens, then a
