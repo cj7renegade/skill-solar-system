@@ -33,6 +33,17 @@ function view(attempt, rule) {
     ...scoreOf(attempt), passed: isPass(attempt, rule), threshold: rule.passThreshold };
 }
 
+// The questions a learner got wrong in graded checks (not flagged as a wrong key), newest first,
+// each prompt once.
+function missedOf(attempts) {
+  const seen = new Set(), out = [];
+  for (const a of [...attempts].filter(a => a.status === 'graded').sort((x, y) => String(y.submittedAt).localeCompare(String(x.submittedAt)))) {
+    const wrong = new Set((a.perQuestionResult || []).filter(r => !r.correct).map(r => r.id));
+    for (const q of a.questions) if (wrong.has(q.id) && !a.flags?.[q.id] && !seen.has(q.prompt)) { seen.add(q.prompt); out.push(q); }
+  }
+  return out;
+}
+
 // lessons: the lesson system (availability, the lesson store, shared usage and cap).
 function createChecks({ dir, guide = null, SDK = null, lessons, now = () => new Date(), store: given = null }) {
   const store = given || createCheckStore(path.join(dir, 'checks'));
@@ -179,12 +190,37 @@ function createChecks({ dir, guide = null, SDK = null, lessons, now = () => new 
     const out = {};
     for (const [nodeId, { attempts, demonstration }] of Object.entries(await store.list(mapKey))) {
       const done = demoDone(demonstration);
-      out[nodeId] = { plain: getCheckStatus(attempts, { rule: rule() }), handsOn: getCheckStatus(attempts, { handsOn: true, demoDone: done, rule: rule() }), demonstration };
+      out[nodeId] = { plain: getCheckStatus(attempts, { rule: rule() }), handsOn: getCheckStatus(attempts, { handsOn: true, demoDone: done, rule: rule() }), demonstration, missed: missedOf(attempts).length };
     }
     return out;
   }
 
-  return { store, ready, availability, status, setSettings, start, cancel, submit, abandon, flag, get, getOne, list, view: a => view(a, rule()) };
+  // The learner's own record of a hands-on demonstration: items they tick when the real work is done.
+  // A check or a lesson never ticks one.
+  async function setDemonstration(mapKey, nodeId, items) {
+    if (!Array.isArray(items) || !items.length || items.length > 20) throw Error('A checklist needs 1 to 20 items.');
+    const at = now().toISOString(), before = (await store.getDemonstration(mapKey, nodeId))?.items || [];
+    const clean = items.map((i, n) => {
+      if (!i || typeof i.text !== 'string' || !i.text.trim()) throw Error('Each checklist item needs text.');
+      const id = typeof i.id === 'string' && /^[A-Za-z0-9_-]{1,40}$/.test(i.id) ? i.id : `d${n + 1}`, old = before.find(b => b.id === id);
+      return { id, text: i.text.trim().slice(0, 300), done: i.done === true, doneAt: i.done === true ? (old?.done ? old.doneAt : at) : null };
+    });
+    await store.setDemonstration(mapKey, nodeId, { items: clean, updatedAt: at });
+    return list(mapKey).then(all => all[nodeId]);
+  }
+
+  // Missed questions from graded checks, as review items ({ question, answer }) for guided review:
+  // newest first, each question once, flagged keys left out.
+  async function reviewItems(mapKey, nodeId) {
+    const letter = i => String.fromCharCode(65 + i);
+    return missedOf(await store.getAttempts(mapKey, nodeId)).slice(0, 6).map(q => ({
+      question: q.type === 'mcq' ? [q.prompt, q.choices.map((c, i) => `- ${letter(i)}. ${c}`).join('\n')].join('\n\n') : q.prompt,
+      answer: [`**Answer:** ${q.type === 'mcq' ? `${letter(q.correctIndex)}. ${q.choices[q.correctIndex]}` : q.type === 'numeric' ? `${q.answer}${q.unit ? ` ${q.unit}` : ''}` : q.modelAnswer}`,
+        q.type === 'numeric' ? q.solution : q.explanation].join('\n\n'),
+      source: 'check' }));
+  }
+
+  return { store, ready, availability, status, setSettings, start, cancel, submit, abandon, flag, get, getOne, list, setDemonstration, reviewItems, view: a => view(a, rule()) };
 }
 
 module.exports = { createChecks, view, DEFAULTS };

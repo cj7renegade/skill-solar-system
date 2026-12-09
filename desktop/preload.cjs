@@ -35,6 +35,8 @@ contextBridge.exposeInMainWorld('desktop', {
     submit: (jobId, mapKey, nodeId, attemptId, responses) => ipcRenderer.invoke('checks-submit', jobId, mapKey, nodeId, attemptId, responses),
     abandon: (mapKey, nodeId, attemptId) => ipcRenderer.invoke('checks-abandon', mapKey, nodeId, attemptId),
     flag: (mapKey, nodeId, attemptId, questionId, note) => ipcRenderer.invoke('checks-flag', mapKey, nodeId, attemptId, questionId, note),
+    setDemonstration: (mapKey, nodeId, items) => ipcRenderer.invoke('checks-demo', mapKey, nodeId, items),
+    reviewItems: (mapKey, nodeId) => ipcRenderer.invoke('checks-review-items', mapKey, nodeId),
     onProgress: callback => ipcRenderer.on('checks-progress', (_, jobId, progress) => callback(jobId, progress))
   },
   // The AI Guide: requests go to the main process, which alone talks to Claude.

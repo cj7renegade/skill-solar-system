@@ -13,6 +13,16 @@ export const isHandsOn = node => practiceOf(node) === 'hands-on' || HANDS_ON_TOP
 export const checkable = node => node.nodeKind !== 'milestone' && node.nodeKind !== 'checkpoint';
 
 const day = iso => iso ? new Date(iso).toLocaleDateString('en-CA') : '';
+// The demonstration checklist a hands-on skill starts with: the evidence its AI lesson asks for,
+// else the reviewed lesson's demonstration, else one plain item. The learner ticks them; nothing else does.
+export function demonstrationItems(node, lessons) {
+  const evidence = lessons?.ai?.content?.demonstration?.evidence;
+  if (Array.isArray(evidence) && evidence.length) return evidence.slice(0, 12).map((text, i) => ({ id: `d${i + 1}`, text: String(text), done: false }));
+  const card = lessons?.archive?.content?.lessonCard?.demonstration;
+  if (typeof card === 'string' && card.trim()) return [{ id: 'd1', text: card.trim().slice(0, 300), done: false }];
+  return [{ id: 'd1', text: `Demonstrated ${node.name} for real, safely, and recorded the evidence (photo, measurement or log).`, done: false }];
+}
+
 // What the card's check badge says. status: from the main process (desktop/check-rules.cjs).
 export function checkBadge(status) {
   const s = status || { status: 'none' };
@@ -44,6 +54,8 @@ export function createCheckIndex(bridge) {
     const status = entry ? (handsOn ? entry.handsOn : entry.plain) : { status: 'none', attempts: 0, graded: 0, counted: 0, required: 2, handsOn, demoDone: false, evidenceAttemptIds: [] };
     return { status, handsOn, demonstration: entry?.demonstration ?? null, attempts: entry ? status.attempts : 0 };
   }
+  // Skills with questions missed in graded checks: the guided review can go through just these.
+  const missedIds = graph => lessonKey(graph) === key ? graph.nodes.filter(n => entries[n.id]?.missed > 0).map(n => n.id) : [];
   const readyCount = (graph, nodes = graph.nodes) => nodes.filter(n => n.proficiency80 !== true && checkable(n) && state(graph, n).status.status === 'ready').length;
-  return { load, state, readyCount, invalidate: graph => load(graph, true), key: () => key };
+  return { load, state, readyCount, missedIds, invalidate: graph => load(graph, true), key: () => key };
 }

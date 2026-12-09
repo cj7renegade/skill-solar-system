@@ -94,7 +94,7 @@ app.whenReady().then(() => {
   }));
   // Proficiency Checks: kept outside map files, in userData/checks (see docs/proficiency-check-plan.md).
   // The page gets questions without their key until it submits; nothing here sets proficiency.
-  const checks = createChecks({ dir: app.getPath('userData'), guide, SDK, lessons, store: checkStore });
+  const checks = createChecks({ dir: app.getPath('userData'), guide, SDK, lessons, store: checkStore, now: global.__sssNow || (() => new Date()) });
   ipcMain.handle('checks-status', guarded(() => checks.status()));
   ipcMain.handle('checks-settings', guarded((_, next) => checks.setSettings(next)));
   ipcMain.handle('checks-list', guarded((_, mapKey) => checks.list(mapKey)));
@@ -105,6 +105,8 @@ app.whenReady().then(() => {
   ipcMain.handle('checks-cancel', guarded((_, jobId) => checks.cancel(jobId)));
   ipcMain.handle('checks-submit', guarded((_, jobId, mapKey, nodeId, attemptId, responses) => track(checks.submit(jobId, mapKey, nodeId, attemptId, responses))));
   ipcMain.handle('checks-abandon', guarded((_, mapKey, nodeId, attemptId) => track(checks.abandon(mapKey, nodeId, attemptId))));
+  ipcMain.handle('checks-demo', guarded((_, mapKey, nodeId, items) => track(checks.setDemonstration(mapKey, nodeId, items))));
+  ipcMain.handle('checks-review-items', guarded((_, mapKey, nodeId) => checks.reviewItems(mapKey, nodeId)));
   ipcMain.handle('checks-flag', guarded((_, mapKey, nodeId, attemptId, questionId, note) => track(checks.flag(mapKey, nodeId, attemptId, questionId, note))));
   guide.load().catch(() => {});
   app.on('before-quit', () => guide.stop());

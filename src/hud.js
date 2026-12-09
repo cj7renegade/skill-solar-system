@@ -54,8 +54,9 @@ function bar(percent, label) {
 }
 
 // el: the app's element helper. palette: course colours (null on maps without courses).
-// actions: { setTarget(id), select(id), openReview(), pathTo(id) }.
-export function renderHud(host, { graph, state, palette, reviewCount, el, actions }) {
+// actions: { setTarget(id), select(id), openReview(), pathTo(id), openReady() }. readyCount: skills whose
+// Proficiency Checks make them ready to mark (the learner still marks them).
+export function renderHud(host, { graph, state, palette, reviewCount, readyCount = 0, el, actions }) {
   host.replaceChildren();
   const { milestones: chain, target, progress, overall, next } = state;
   if (!chain.length || !target) { host.hidden = true; return; }
@@ -78,7 +79,9 @@ export function renderHud(host, { graph, state, palette, reviewCount, el, action
     host.append(el('div', { class: 'hud-row classic-only' }, el('span', { class: 'hud-row-label', text: `Overall · ${shortName(finalNode.name)}` }), el('span', { class: 'hud-percent', id: 'hud-overall', text: `${overall.percent}%` })),
       classicOnly(bar(overall.percent, `Overall progress to ${finalNode.name}`)));
   }
-  if (reviewCount > 0) host.append(el('button', { class: 'hud-review', id: 'hud-review', text: `Review in progress · ${number(reviewCount)} left`, title: 'Resume your guided proficiency review', onclick: actions.openReview }));
+  if (reviewCount > 0 || readyCount > 0) host.append(el('div', { class: 'hud-counters' },
+    reviewCount > 0 ? el('button', { class: 'hud-review', id: 'hud-review', text: `Review in progress · ${number(reviewCount)} left`, title: 'Resume your guided proficiency review', onclick: actions.openReview }) : null,
+    readyCount > 0 ? el('button', { class: 'hud-review hud-ready', id: 'hud-ready', text: `Ready to mark · ${number(readyCount)}`, title: 'Skills whose Proficiency Checks are passed. Open one and press Mark proficient if you agree.', onclick: actions.openReady }) : null));
 
   host.append(el('div', { class: 'hud-label hud-next-label', text: 'Next up' }));
   if (!next.length) host.append(el('p', { class: 'hud-detail', text: progress.complete ? 'Choose the next milestone above.' : 'Nothing is ready: mark the prerequisites below these skills first.' }));

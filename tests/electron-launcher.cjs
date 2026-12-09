@@ -72,4 +72,6 @@ if (process.env.SSS_GUIDE_FAKE === '1') {
     } } }
   });
 }
+// The checks' clock: clock.json { offsetDays } moves it forward, so two passes can be days apart.
+global.__sssNow = () => { let days = 0; try { days = JSON.parse(require('node:fs').readFileSync(path.join(dir, 'clock.json'), 'utf8')).offsetDays || 0; } catch {} return new Date(Date.now() + days * 86_400_000); };
 require(path.join(__dirname, '..', 'desktop', 'main.cjs'));

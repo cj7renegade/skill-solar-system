@@ -106,3 +106,14 @@ test('adopting a file explicitly sets every skill in it, and summaries count val
   assert.equal(record.entries.m2.source, 'adopted from file');
   assert.equal(value(open(master(), record).graph, 'm1'), true);
 });
+
+test('Mark proficient: a Yes may carry the check attempts it rests on; any later change drops them; nothing else changes', async () => {
+  const { emptyRecord, recordAnswers, validateRecord } = await import('../src/proficiency.js');
+  const r1 = recordAnswers(emptyRecord('fam'), [{ id: 'a', value: true }, { id: 'b', value: true }], { source: 'check', now: 't1', evidence: { a: ['chk_1_abcdef', 'chk_2_abcdef'] } });
+  assert.deepEqual(r1.entries.a, { value: true, revision: 1, updatedAt: 't1', source: 'check', map: null, evidenceAttemptIds: ['chk_1_abcdef', 'chk_2_abcdef'] });
+  assert.deepEqual(Object.keys(r1.entries.b), ['value', 'revision', 'updatedAt', 'source', 'map'], 'no evidence field unless given');
+  assert.deepEqual(validateRecord(JSON.parse(JSON.stringify(r1))).entries.a.evidenceAttemptIds, ['chk_1_abcdef', 'chk_2_abcdef'], 'kept through save and load');
+  assert.equal(validateRecord({ ...r1, entries: { a: { ...r1.entries.a, evidenceAttemptIds: ['bad id!'] } } }).entries.a.evidenceAttemptIds, undefined, 'invalid evidence is dropped, the answer kept');
+  const r2 = recordAnswers(r1, [{ id: 'a', value: false }], { source: 'console', now: 't2', evidence: { a: ['chk_1_abcdef'] } });
+  assert.equal(r2.entries.a.evidenceAttemptIds, undefined, 'a No never carries evidence');
+});

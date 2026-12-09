@@ -47,9 +47,10 @@ export function lessonAction(state, generation) {
 }
 
 // el: the app's element helper. palette: course colours. colors: { yes, no, unset, ready }.
-// check: the Proficiency Check state ({ badge, available, attempts }), or null on milestones and
-// checkpoints. actions: { select(id), path(id), fly(id), openLesson(), generate(), regenerate(),
-// check(), checkHistory() }. extra: elements
+// check: the Proficiency Check state ({ badge, available, attempts, mark, demo }), or null on
+// milestones and checkpoints. mark: { show, enabled, reason } for Mark proficient; demo: the hands-on
+// demonstration checklist ({ items, done, total }) or null. actions: { select(id), path(id), fly(id),
+// openLesson(), generate(), regenerate(), check(), checkHistory(), markProficient(), toggleDemo(itemId, done) }. extra: elements
 // appended at the end (the proficiency controls, and in the dialog the full details).
 // code: the skill's readout code (src/theme/readouts.js), shown only in the Cyberpunk HUD theme.
 export function renderSkillCard(graph, node, { learner, lessonState, generation, palette, colors, el, actions, extra = [], showName = false, code = null, check = null }) {
@@ -99,7 +100,19 @@ export function renderSkillCard(graph, node, { learner, lessonState, generation,
     if (check) {
       const checkRow = el('div', { class: 'lesson-row check-row' }, el('span', { class: `lesson-badge check-badge check-${check.badge.kind}`, id: 'check-badge', text: check.badge.label, title: check.badge.title }));
       if (check.attempts) checkRow.append(el('button', { id: 'check-history', class: 'link-button', text: `Past checks (${check.attempts})`, title: 'Every check taken for this skill, with results. Opens offline too.', onclick: actions.checkHistory }));
+      // Mark proficient: only the learner's click sets proficiency, and only once the checks allow it.
+      if (check.mark?.show) checkRow.append(el('button', { id: 'check-mark', class: 'primary', text: 'Mark proficient', disabled: !check.mark.enabled, title: check.mark.reason, onclick: actions.markProficient }));
       card.append(checkRow);
+      if (check.demo) {
+        const d = check.demo;
+        card.append(el('div', { class: 'demo-block', id: 'demo-block' },
+          el('h4', { class: 'mini-title', text: `Demonstration checklist (${d.done}/${d.total})` }),
+          el('ul', { class: 'demo-checklist demo-own', id: 'demo-own' }, ...d.items.map(i => {
+            const box = el('input', { type: 'checkbox', id: `demo-${i.id}`, checked: i.done, onchange: e => actions.toggleDemo(i.id, e.target.checked) });
+            return el('li', { class: i.done ? 'done' : '' }, el('label', { class: 'demo-item', htmlFor: `demo-${i.id}` }, box, document.createTextNode(` ${i.text}`)));
+          })),
+          el('p', { class: 'edge-note', text: 'Real work on real equipment, ticked by you when it is done. A check or a lesson never ticks it.' })));
+      }
     }
   }
 

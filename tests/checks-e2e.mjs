@@ -19,9 +19,10 @@ const map = {
   nodes: [
     node('v', 'Voltage basics', { proficiency80: true, position: [-30, 0, 0] }), node('i', 'Current basics', { proficiency80: true, position: [30, 0, 0] }),
     node('ohm', 'Ohm\'s law', { position: [0, 20, 0], courseCode: 'ELX', helixType: 'QUANT', helixPractice: 'hands-on', helixTier: 'Core', description: 'Relate voltage, current and resistance, and measure them safely on a bench.' }),
-    node('ms', 'First circuit milestone', { nodeKind: 'milestone', position: [0, 45, 0] })
+    node('ms', 'First circuit milestone', { nodeKind: 'milestone', position: [0, 45, 0] }),
+    node('kcl', 'Kirchhoff current law', { position: [20, 30, 0], helixType: 'QUANT', description: 'Currents into a node sum to zero.' })
   ],
-  edges: [{ source: 'v', target: 'ohm', type: 'prerequisite' }, { source: 'i', target: 'ohm', type: 'prerequisite' }, { source: 'ohm', target: 'ms', type: 'prerequisite' }]
+  edges: [{ source: 'v', target: 'ohm', type: 'prerequisite' }, { source: 'i', target: 'ohm', type: 'prerequisite' }, { source: 'ohm', target: 'ms', type: 'prerequisite' }, { source: 'ohm', target: 'kcl', type: 'prerequisite' }]
 };
 // Retakes get new stems (a repeated set is refused): fixtures 2 and 3 are the same keys, reworded.
 const dir = mkdtempSync(path.join(tmpdir(), 'sss-checks-e2e-'));
@@ -122,6 +123,62 @@ try {
   await click('#check-close', 200);
   writeFileSync(path.join(app.dir, 'guide-net.json'), JSON.stringify({ up: true }));
 
-  check('no answer changed: proficiency is exactly as it was', await answers() === before);
+  await waitFor(`document.getElementById('guide-state').dataset.state==='online'`, 30000).catch(async () => { await click('#guide-button', 200); await evaluate(`document.getElementById('guide-input').value='hi';0`); await click('#guide-send', 100); await waitFor(`document.getElementById('guide-state').dataset.state==='online'`); await click('#guide-close', 200); });
+  check('no answer changed by any check: proficiency is exactly as it was', await answers() === before);
+
+  // --- Phase 5: two passes days apart, the demonstration checklist, Mark proficient with evidence ---
+  const allRight = async () => {
+    await waitFor(`!!document.getElementById('check-quiz')`, 20000);
+    await pick('#check-q1-2'); await pick('#check-q2-1'); await pick('#check-q3-1');
+    for (const [id, v] of [['q4', '3'], ['q5', '20'], ['q6', '0.55'], ['q7', '650'], ['q8', '2']]) await set(`#check-${id}-value`, v);
+    await set('#check-q9-text', 'In series so all of the current passes through it, and close to the battery so all the wiring after it is protected.');
+    await set('#check-q10-text', 'The total current increases, because each branch has the full 12 V and the combined resistance is lower.');
+    await click('#check-submit', 50); await waitFor(`!!document.getElementById('check-result')`, 20000);
+  };
+  await select('Voltage basics'); await select('Ohm\'s law');
+  await click('#check-start', 30); await allRight();
+  check('a full-marks retake passes', await evaluate(`document.getElementById('check-score').textContent`) === '10 / 10' && await evaluate(`document.getElementById('check-pass').textContent`) === 'Pass (80% needed)');
+  await click('#check-done', 300);
+  c = await card();
+  check('one pass: Passed 1 of 2, with the earliest retake date', /^Passed 1 of 2 \(retake after \d{4}-\d{2}-\d{2}\)$/.test(c.badge) && c.mark === null, JSON.stringify(c));
+  await shot('08-card-passed-once.png');
+  writeFileSync(path.join(app.dir, 'clock.json'), JSON.stringify({ offsetDays: 3 }));
+  await click('#check-start', 30); await allRight(); await click('#check-done', 300);
+  c = await card();
+  check('two passes days apart on a hands-on skill: the demonstration is still to do, Mark proficient disabled with the reason', c.badge === 'Checks passed · demonstration to do' && c.mark === 'Mark proficient' && c.markDisabled === true, JSON.stringify(c));
+  check('the demonstration checklist shows, unticked, with the note that only the learner ticks it', await evaluate(`document.querySelectorAll('#demo-own input[type=checkbox]').length===1 && !document.querySelector('#demo-own input').checked && /never ticks it/.test(document.getElementById('demo-block').textContent)`));
+  check('passing checks changed no answer', await answers() === before);
+  await shot('09-card-needs-demonstration.png');
+  await evaluate(`(()=>{const b=document.querySelector('#demo-own input');b.checked=true;b.dispatchEvent(new Event('change'));})()`);
+  await waitFor(`document.getElementById('check-badge')?.textContent==='Ready to mark proficient'`);
+  c = await card();
+  check('ticking the checklist makes the skill ready: Mark proficient is enabled', c.mark === 'Mark proficient' && c.markDisabled === false, JSON.stringify(c));
+  check('the HUD shows a Ready to mark count', await evaluate(`document.getElementById('hud-ready')?.textContent`) === 'Ready to mark · 1');
+  check('still no answer changed: nothing is marked automatically', await answers() === before);
+  await shot('10-card-ready.png');
+  await click('#check-mark', 400);
+  check('Mark proficient sets the answer Yes', JSON.parse(await answers()).find(([id]) => id === 'ohm')[1] === true);
+  const entry = await evaluate(`(async()=>{const t=await window.desktop.proficiency.load('checks-test-v1');return JSON.parse(t).entries.ohm;})()`);
+  check('the shared record keeps the two passing attempts as evidence', entry.value === true && entry.source === 'check' && entry.evidenceAttemptIds?.length === 2, JSON.stringify(entry));
+  check('the HUD count clears once marked', await evaluate(`!document.getElementById('hud-ready')`));
+
+  // The plain Yes still works without checks, after one confirmation.
+  await select('Kirchhoff current law');
+  const asked = dialogs.length;
+  await evaluate(`[...document.querySelectorAll('.proficiency-controls button')].find(b=>b.textContent==='Yes').click()`); await sleep(400);
+  check('a plain Yes with no passing check asks "No passing check on record. Mark proficient anyway?"', dialogs.length === asked + 1 && dialogs.at(-1) === 'No passing check on record. Mark proficient anyway?', dialogs.at(-1));
+  check('and, confirmed, marks it as before', JSON.parse(await answers()).find(([id]) => id === 'kcl')[1] === true);
+  const expected = JSON.stringify(JSON.parse(before).map(([id, v]) => [id, id === 'ohm' || id === 'kcl' ? true : v]));
+  check('only the two deliberate Yes answers changed', await answers() === expected);
+
+  // Guided review shows the missed questions, and can cover only the skills that have them.
+  await click('#mark-proficiency', 300);
+  check('the review can cover only skills with missed check questions', await evaluate(`document.getElementById('review-missed')?.textContent`) === 'Skills with missed check questions (1)');
+  await click('#review-missed', 500);
+  const missed = await evaluate(`(()=>{const d=document.getElementById('review-missed-checks');return d?{open:d.open,n:d.querySelectorAll('.lesson-question').length,text:d.textContent}:null})()`);
+  check('the missed questions (q2 and q8; q10 was flagged) show with the skill, open, answers behind Show answer', missed && missed.open && missed.n === 2 && /Discharge the capacitor/.test(missed.text) === true, JSON.stringify(missed));
+  check('a flagged key is not a review item', missed && !/A second resistor is added in parallel/.test(missed.text));
+  await shot('11-review-missed.png');
+  await evaluate(`document.getElementById('review-pause')?.click()`); await sleep(300);
   check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 } finally { app.close(); }

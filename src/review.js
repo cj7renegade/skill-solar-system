@@ -20,11 +20,12 @@ export function heightPrecision(nodes, cap = 3) {
 export const heightKey = (y, precision) => Math.round(y * 10 ** precision);
 const byName = (a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' });
 
-// Ascending saved Y (not array order, camera, or display spacing), then name, then id.
-export function buildQueue(graph, mode = 'unmarked') {
-  const precision = heightPrecision(graph.nodes);
+// Ascending saved Y (not array order, camera, or display spacing), then name, then id. Mode 'missed'
+// takes only the skills listed in `only` (those with questions missed in Proficiency Checks).
+export function buildQueue(graph, mode = 'unmarked', only = null) {
+  const precision = heightPrecision(graph.nodes), pick = new Set(only || []);
   return graph.nodes
-    .filter(n => mode === 'all' || isUnmarked(n.proficiency80))
+    .filter(n => mode === 'all' || (mode === 'missed' ? pick.has(n.id) : isUnmarked(n.proficiency80)))
     .map(n => ({ id: n.id, name: n.name, key: heightKey(n.position[1], precision) }))
     .sort((a, b) => a.key - b.key || byName(a.name, b.name) || (a.id < b.id ? -1 : a.id > b.id ? 1 : 0))
     .map(n => n.id);
@@ -64,8 +65,8 @@ function sameMap(s, graph) {
   return s.dataset === key || String(s.map || '').endsWith(nodeSetKey(graph));
 }
 
-export function startSession(graph, mode, now = Date.now()) {
-  return { version: 1, map: mapKey(graph), dataset: datasetKey(graph), title: graph.title || '', mode, queue: buildQueue(graph, mode), position: 0, visited: [], skipped: [], answers: {}, round: 1, updated: now };
+export function startSession(graph, mode, now = Date.now(), only = null) {
+  return { version: 1, map: mapKey(graph), dataset: datasetKey(graph), title: graph.title || '', mode, queue: buildQueue(graph, mode, only), position: 0, visited: [], skipped: [], answers: {}, round: 1, updated: now };
 }
 export const currentId = s => s.queue[s.position] ?? null;
 export const isFinished = s => s.position >= s.queue.length;
