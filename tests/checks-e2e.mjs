@@ -180,5 +180,19 @@ try {
   check('a flagged key is not a review item', missed && !/A second resistor is added in parallel/.test(missed.text));
   await shot('11-review-missed.png');
   await evaluate(`document.getElementById('review-pause')?.click()`); await sleep(300);
+  // Settings ▸ Proficiency Check, and checks in the shared usage.
+  await evaluate(`document.getElementById('file-menu').click()`); await click('#settings-open', 300); await click('#settings-tab-checks', 300);
+  const settings = await evaluate(`({gen:document.querySelector('#settings-check-gen .chosen')?.textContent,grade:document.querySelector('#settings-check-grade .chosen')?.textContent,t:document.getElementById('settings-check-threshold').value,p:document.getElementById('settings-check-passes').value,d:document.getElementById('settings-check-days').value,ask:document.getElementById('settings-check-ask').checked,mix:document.getElementById('settings-mix-QUANT-numeric').value})`);
+  check('Settings ▸ Proficiency Check shows the defaults: Haiku writes, Sonnet grades, 80%, 2 passes, 2 days, ask first, 5 numeric for QUANT', JSON.stringify(settings) === JSON.stringify({ gen: 'Haiku 5.5', grade: 'Sonnet 5.5', t: '80', p: '2', d: '2', ask: true, mix: '5' }), JSON.stringify(settings));
+  await evaluate(`document.querySelector('#settings-check-mix').open=true`); await shot('12-settings.png');
+  await evaluate(`document.getElementById('settings-check-threshold').value='90'`); await click('#settings-check-save-rule', 500);
+  check('the pass rule saves and is used at once', await evaluate(`document.getElementById('settings-check-message').textContent`) === 'Saved.' && await evaluate(`document.getElementById('settings-check-threshold').value`) === '90');
+  await evaluate(`(()=>{document.getElementById('settings-check-mix').open=true;document.getElementById('settings-mix-QUANT-short').value='4';document.getElementById('settings-check-save-mix').click();})()`); await sleep(400);
+  check('a question mix that does not add up to 10 is refused with a reason', /add up to 10/.test(await evaluate(`document.getElementById('settings-check-message').textContent`)));
+  await evaluate(`document.getElementById('settings-check-threshold').value='80'`); await click('#settings-check-save-rule', 400);
+  await click('#settings-close', 200);
+  await evaluate(`document.getElementById('file-menu').click()`); await click('#lessons-open', 500);
+  check('File ▸ Lessons usage counts the checks against the shared cap', /This month: 0 lessons · 4 Proficiency Checks · .* \(shared by lessons and checks\)/.test(await evaluate(`document.getElementById('lessons-usage').textContent`)), await evaluate(`document.getElementById('lessons-usage').textContent`));
+  await click('#lessons-close', 200);
   check('no page errors', pageErrors.length === 0, pageErrors.join(' | '));
 } finally { app.close(); }

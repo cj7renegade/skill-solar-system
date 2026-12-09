@@ -820,7 +820,8 @@ $('mark-proficiency').onclick=()=>review.open();
 // File ▸ Settings…: Appearance and Developer (src/settings-dialog.js).
 // The 3D view follows the appearance: theme, motion and (Cyberpunk only, default off) bloom.
 function applyViewerAppearance(a=readAppearance(safeStorage)){viewer?.setTheme(a.theme,{motion:motionAllowed(a)});viewer?.setBloom(a.bloom);}
-const settingsDialog=createSettingsDialog({dialog:$('settings-dialog'),body:$('settings-body'),el,storage:safeStorage,onStyleGuide:()=>openStyleGuide(),onChange:a=>{applyViewerAppearance(a);render();}});
+const settingsDialog=createSettingsDialog({dialog:$('settings-dialog'),body:$('settings-body'),el,storage:safeStorage,onStyleGuide:()=>openStyleGuide(),onChange:a=>{applyViewerAppearance(a);render();},
+  checks:window.desktop?.checks?{bridge:window.desktop.checks,getStatus:()=>checkStatus,refresh:async()=>{await refreshCheckStatus();await checkIndex.invalidate(graph);render();}}:null});
 applyViewerAppearance();
 $('settings-open').onclick=()=>{setMenu('file-menu','file-menu-items',false);settingsDialog.open();};
 $('settings-close').onclick=()=>settingsDialog.close();

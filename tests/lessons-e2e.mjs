@@ -97,7 +97,7 @@ try {
   // File ▸ Lessons…: settings, usage, pre-generating and export/import.
   await click('#file-menu', 200); await click('#lessons-open', 500);
   check('File ▸ Lessons opens the lesson settings with Sonnet 5.5 as the default model and a $20 cap', await evaluate(`document.getElementById('lessons-dialog').open && document.getElementById('lessons-model').value==='claude-sonnet-5-5' && document.getElementById('lessons-cap').value==='20'`));
-  check('usage counts this month\'s lessons, tokens and estimated cost', /This month: 2 lessons · [\d,]+ tokens in, [\d,]+ out · about \$\d+\.\d\d of your \$20\.00 cap/.test(await evaluate(`document.getElementById('lessons-usage').textContent`)), await evaluate(`document.getElementById('lessons-usage').textContent`));
+  check('usage counts this month\'s lessons, tokens and estimated cost', /This month: 2 lessons · 0 Proficiency Checks · [\d,]+ tokens in, [\d,]+ out · about \$\d+\.\d\d of your \$20\.00 cap \(shared by lessons and checks\)/.test(await evaluate(`document.getElementById('lessons-usage').textContent`)), await evaluate(`document.getElementById('lessons-usage').textContent`));
   await evaluate(`(()=>{const s=document.getElementById('lessons-model');s.value='claude-haiku-5-5';s.dispatchEvent(new Event('change'));})()`); await sleep(400);
   await evaluate(`document.getElementById('lessons-profile').value='Welder building a humanoid; prefers shop-floor examples.';0`); await click('#lessons-save-profile', 400);
   check('the model and learner profile are saved', await evaluate(`document.getElementById('lessons-model').value`) === 'claude-haiku-5-5' && /shop-floor/.test(await evaluate(`document.getElementById('lessons-profile').value`)));

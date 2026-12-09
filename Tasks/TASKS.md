@@ -21,7 +21,7 @@ Plan: `docs/proficiency-check-plan.md`.
 - [x] Phase 3: grading (MCQ and numeric locally, short answers in one batched request)
 - [x] Phase 4: card button and badge, check view, results, flag, abandon
 - [x] Phase 5: pass rule, Mark proficient with evidence, demonstration checklist, review items, HUD count
-- [ ] Phase 6: Settings ▸ Proficiency Check, usage and cap
+- [x] Phase 6: Settings ▸ Proficiency Check, usage and cap
 - [ ] Verification: unit tests, mocked integration test, real run on 3 skills, screenshots, data unchanged
 - [ ] JC: decide default models, pass threshold, required passes, question mix
 

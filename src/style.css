@@ -288,3 +288,4 @@ small,.eyebrow,.edge-note,.node-id,footer,.sync-state,.find-results .find-domain
 .check-history-date{min-width:170px;color:var(--muted);font-variant-numeric:tabular-nums}
 .hud-counters{display:flex;flex-wrap:wrap;gap:6px}.hud-counters .hud-review{flex:1 1 auto}.hud-ready{border-color:#5c7a4d!important;color:#c8e6b5!important}
 .demo-block{margin-top:6px}.demo-own{list-style:none;padding:0;margin:4px 0;display:grid;gap:3px}.demo-item{display:flex!important;gap:6px;align-items:flex-start;font-size:13px}.demo-item input{width:auto!important;margin-top:3px}.demo-own li.done .demo-item{color:#c8e6b5}
+.check-rule-row,.check-mix-row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.check-rule-row .field,.check-mix-row .field{flex:1 1 120px}.check-mix-row .settings-label{min-width:56px}.check-mix{margin:8px 0}
